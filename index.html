@@ -2967,12 +2967,8 @@ function drawScene(ctx, t, W, H, d, th, tl){
   /* 1: العنوان */
   const a1 = segA(t, S2.title);
   if (a1 > 0){
-    const shift = (d.photo && isSquare) ? 74 * (CW / 1080) : 0;
+    const shift = 0;
     const dy = (1 - a1) * 40;
-    if (d.photo){
-      const pr = (isSquare ? 76 : 122) * (CW / 1080);
-      drawPhoto(ctx, cx, CH * (isSquare ? 0.105 : 0.107) + dy, pr, a1, th, d.photo);
-    }
     drawOrnament(ctx, cx, CH * (isSquare ? 0.17 : 0.20) + shift, CW / 1080, a1 * 0.85, th.accent);
     ctx.save();
     ctx.globalAlpha = a1 * 0.95;
@@ -2994,7 +2990,7 @@ function drawScene(ctx, t, W, H, d, th, tl){
     const ly = headY + (headLines.length - 1) * lh + lh * 0.62;
     ctx.beginPath(); ctx.moveTo(cx - 110 * (CW / 1080), ly); ctx.lineTo(cx + 110 * (CW / 1080), ly); ctx.stroke();
     ctx.restore();
-    drawFlourish(ctx, cx, CH * (isSquare ? 0.72 : 0.74), CW * 0.34, a1 * 0.30, th.accent);
+    if (!d.photo) drawFlourish(ctx, cx, CH * (isSquare ? 0.72 : 0.74), CW * 0.34, a1 * 0.30, th.accent);
   }
 
   /* 2: الآية */
@@ -3055,10 +3051,6 @@ function drawScene(ctx, t, W, H, d, th, tl){
   const a4 = segA(t, S2.close);
   if (a4 > 0){
     const dy = (1 - a4) * 30;
-    if (d.photo){
-      const pr = (isSquare ? 70 : 110) * (CW / 1080);
-      drawPhoto(ctx, cx, CH * (isSquare ? 0.175 : 0.245) + dy, pr, a4, th, d.photo);
-    }
     const fs = Math.round((isSquare ? 84 : 104) * (CW / 1080));
     ctx.font = '900 ' + fs + 'px Cairo, sans-serif';
     const nmLines = wrap(ctx, d.name || 'كل سنة وأنت طيب', CW * 0.84);
@@ -3080,6 +3072,12 @@ function drawScene(ctx, t, W, H, d, th, tl){
       ctx.fillText('من ' + d.sender, cx, startY + nmLines.length * fs * 1.05 + 40 * (CW / 1080));
       ctx.restore();
     }
+  }
+
+  /* الصورة — كبيرة وثابتة على كل الكروت */
+  if (d.photo){
+    const pr = (isSquare ? 152 : 208) * (CW / 1080);
+    drawPhoto(ctx, cx, CH * 0.775, pr, clamp01((t - 0.3) / 0.7), th, d.photo);
   }
 
   /* العلامة المائية */
