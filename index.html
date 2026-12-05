@@ -4294,6 +4294,14 @@ function renderGallery(){
 function drawThumb(cv, d){
   const x = cv.getContext('2d');
   const CW = cv.width, CH = cv.height, u = CW / 360;
+  if (d && d.kind === 'photo' && cardPhoto[d.occ]){
+    const t = (textsFor(d.occ) || [])[0] || {text: occById(d.occ).dua};
+    const nm = (state.name || '').trim() || 'محمد';
+    x.save();
+    drawCardTo(x, CW, CH, d, t, nm);
+    x.restore();
+    return;
+  }
   paintBackground(x, CW, CH, themeOfFrom(d));
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
   x.fillStyle = d.palette.accent; x.font = '700 ' + Math.round(20 * u) + 'px Cairo, sans-serif';
