@@ -139,6 +139,20 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
 .thumb .dl{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);
   color:#E8C77B;font-style:normal;font-size:15px;line-height:26px;text-align:center;cursor:pointer}
 
+.lib{position:fixed;inset:0;z-index:60;background:#050E18;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 48px}
+.libtop{display:flex;align-items:center;gap:10px;justify-content:space-between;position:sticky;top:0;
+  background:#050E18;padding:8px 0 10px;z-index:2}
+.libchips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:6px;margin-bottom:4px}
+.libgrid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:10px}
+.libcard{position:relative;padding:0;border:0;background:transparent;line-height:0;cursor:pointer}
+.libcard canvas{width:100%;height:auto;border-radius:18px;display:block;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.libcap{display:block;margin-top:7px;font-size:12px;color:rgba(251,246,234,.65);line-height:1.4;text-align:center}
+body.lib-open{overflow:hidden}
+.sheet{position:fixed;inset:0;z-index:80;background:rgba(3,8,14,.94);display:flex;align-items:flex-start;
+  justify-content:center;padding:16px;overflow-y:auto}
+.sheetbox{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;padding-bottom:24px}
+.sheetbox canvas{width:100%;height:auto;border-radius:18px;display:block;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+
 </style>
 </head>
 <body>
@@ -198,6 +212,8 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
     </div>
     <div class="gallery" id="gallery"></div>
     <p class="hint">دوس على أي تصميم يتطبق على الفيديو، ودوس ⤓ تحمّل الكارت PNG لوحده.</p>
+    <button class="primary" id="open-library" type="button" style="margin-top:12px">افتح مكتبة البركيات</button>
+    <p class="hint">المكتبة فيها كل تصميم مع كل تهنئة مكتوبة عليه — تختار، تحط الاسم، وتحمّل الصورة أو تعمل فيديو.</p>
   </div>
 
   <div class="card">
@@ -269,6 +285,30 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
     <p id="progress-label">بنجهّز الفيديو…</p>
     <div class="track"><div id="bar"></div></div>
     <p class="pnote">سيب الصفحة مفتوحة لحد ما التحميل يبدأ.</p>
+  </div>
+</div>
+
+<div id="library" class="lib hidden">
+  <div class="libtop">
+    <button class="ghost" id="lib-close" type="button">رجوع</button>
+    <b>مكتبة البركيات</b>
+    <span class="hint" id="lib-count" style="margin:0"></span>
+  </div>
+  <div class="chips libchips" id="lib-occs"></div>
+  <div class="chips libchips" id="lib-tones"></div>
+  <div class="libgrid" id="libgrid"></div>
+</div>
+
+<div id="cardsheet" class="sheet hidden">
+  <div class="sheetbox">
+    <canvas id="sheetcard"></canvas>
+    <p class="hint" id="sheetcap" style="margin:0;text-align:center"></p>
+    <input id="sheetname" type="text" placeholder="اسم اللي بتهنيه" maxlength="28" autocomplete="off">
+    <div class="row2">
+      <button class="primary" id="sheet-png" type="button">حمّل الصورة PNG</button>
+      <button class="ghost" id="sheet-video" type="button">اعمل فيديو</button>
+    </div>
+    <button class="ghost" id="sheet-close" type="button">رجوع</button>
   </div>
 </div>
 
@@ -3413,6 +3453,18 @@ function renderChips(){
   document.querySelectorAll('[data-format]').forEach(el => el.classList.toggle('on', el.dataset.format === state.format));
   document.querySelectorAll('[data-voice]').forEach(el => el.classList.toggle('on', (el.dataset.voice === 'on') === voiceOn()));
   document.querySelectorAll('[data-music]').forEach(el => el.classList.toggle('on', (el.dataset.music === 'on') === musicOn()));
+  const libBtn = document.getElementById('open-library');
+  if (libBtn) libBtn.onclick = openLibrary;
+  const libClose = document.getElementById('lib-close');
+  if (libClose) libClose.onclick = closeLibrary;
+  const shClose = document.getElementById('sheet-close');
+  if (shClose) shClose.onclick = closeCardSheet;
+  const shPng = document.getElementById('sheet-png');
+  if (shPng) shPng.onclick = downloadCardPng;
+  const shVideo = document.getElementById('sheet-video');
+  if (shVideo) shVideo.onclick = makeCardVideo;
+  const shName = document.getElementById('sheetname');
+  if (shName) shName.addEventListener('input', drawSheetCard);
   const gAll = document.querySelector('[data-gallery="all"]');
   if (gAll) gAll.onclick = () => { galleryAll = !galleryAll; renderGallery(); };
   const ownBtn = document.querySelector('[data-own]');
@@ -3574,6 +3626,240 @@ function setAudioLoading(busy){
   if (el && busy) el.textContent = 'بنجهّز الصوت…';
 }
 
+
+/* ============ مكتبة البركيات ============ */
+const CARD_W = 1080, CARD_H = 1350;
+let CARDS = [];
+function buildCards(){
+  CARDS = [];
+  DESIGNS.forEach(d => {
+    textsFor(d.occ).forEach(t => {
+      CARDS.push({id:d.id + '__' + t.id, design:d, text:t, occ:d.occ, tone:t.tone});
+    });
+  });
+}
+const cardsFor = () => CARDS.filter(c => libOcc === 'all' || c.occ === libOcc);
+const cardsByTone = list => libTone === 'all' ? list : list.filter(c => c.tone === libTone);
+
+function fitBlock(ctx, text, maxW, maxH, startFs, weight){
+  let out = null;
+  for (let fs = startFs; fs >= 22; fs -= 2){
+    ctx.font = (weight || 700) + ' ' + fs + 'px Cairo, sans-serif';
+    const lines = wrap(ctx, text, maxW);
+    const lh = fs * 1.62;
+    out = {fs, lines, lh};
+    if (lines.length * lh <= maxH) return out;
+  }
+  return out;
+}
+
+function drawCardTo(ctx, W, H, design, textObj, name){
+  const th = themeOfFrom(design);
+  const u = W / 1080;
+  const text = (textObj && textObj.text) || '';
+  const tone = (textObj && textObj.tone) || '';
+  paintBackground(ctx, W, H, th);
+  ctx.save();
+  ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const o = occById(design.occ);
+  ctx.globalAlpha = 0.92; ctx.fillStyle = th.accent;
+  ctx.font = '700 ' + Math.round(30 * u) + 'px Cairo, sans-serif';
+  ctx.fillText(o.kicker, W / 2, H * 0.095);
+  const dy = H * 0.138, w2 = W * 0.19;
+  ctx.globalAlpha = 0.8; ctx.strokeStyle = th.accent; ctx.lineWidth = 2 * u;
+  ctx.beginPath(); ctx.moveTo(W / 2 - w2, dy); ctx.quadraticCurveTo(W / 2 - w2 * 0.55, dy - 12 * u, W / 2 - 24 * u, dy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W / 2 + w2, dy); ctx.quadraticCurveTo(W / 2 + w2 * 0.55, dy - 12 * u, W / 2 + 24 * u, dy); ctx.stroke();
+  ctx.globalAlpha = 0.9; ctx.fillStyle = th.accent;
+  ctx.beginPath(); ctx.moveTo(W / 2, dy - 9 * u); ctx.lineTo(W / 2 + 9 * u, dy); ctx.lineTo(W / 2, dy + 9 * u); ctx.lineTo(W / 2 - 9 * u, dy); ctx.closePath(); ctx.fill();
+
+  const nm = String(name || '').trim();
+  const nameLine = nm ? ('يا ' + nm) : 'اسمك هنا';
+  let fsName = Math.round(88 * u);
+  ctx.font = '900 ' + fsName + 'px Cairo, sans-serif';
+  while (ctx.measureText(nameLine).width > W * 0.86 && fsName > 34 * u){
+    fsName -= 4; ctx.font = '900 ' + fsName + 'px Cairo, sans-serif';
+  }
+  ctx.globalAlpha = nm ? 1 : 0.42;
+  ctx.fillStyle = th.text;
+  ctx.fillText(nameLine, W / 2, H * 0.215);
+  ctx.globalAlpha = 0.55; ctx.strokeStyle = th.accent; ctx.lineWidth = 2 * u;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - W * 0.09, H * 0.268); ctx.lineTo(W / 2 + W * 0.09, H * 0.268); ctx.stroke();
+
+  const body = fitBlock(ctx, text, W * 0.82, H * 0.42, Math.round(56 * u), 700);
+  ctx.globalAlpha = 0.97; ctx.fillStyle = th.text;
+  ctx.font = '700 ' + body.fs + 'px Cairo, sans-serif';
+  const blockH = (body.lines.length - 1) * body.lh;
+  const top = H * 0.585 - blockH / 2;
+  body.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, top + i * body.lh));
+
+  ctx.globalAlpha = 0.6; ctx.fillStyle = th.accent;
+  ctx.font = '700 ' + Math.round(24 * u) + 'px Cairo, sans-serif';
+  ctx.fillText(tone, W / 2, H * 0.845);
+
+  ctx.globalAlpha = 0.8; ctx.textAlign = 'left'; ctx.direction = 'ltr';
+  ctx.fillStyle = th.text;
+  ctx.font = '700 ' + Math.round(26 * u) + 'px Cairo, sans-serif';
+  ctx.fillText(WATERMARK, W * 0.055, H - 44 * u);
+  ctx.restore();
+}
+
+let libOcc = null, libTone = 'all', libOpen = false, libCard = null;
+function libName(){
+  return (state.name || '').trim() || 'محمد';
+}
+function openLibrary(){
+  const el = document.getElementById('library');
+  if (!el) return;
+  if (!CARDS.length) buildCards();
+  if (!libOcc) libOcc = state.occ;
+  libOpen = true;
+  el.classList.remove('hidden');
+  document.body.classList.add('lib-open');
+  if (location.hash !== '#cards') history.replaceState(null, '', '#cards');
+  renderLibFilters();
+  renderLibGrid();
+}
+function closeLibrary(){
+  const el = document.getElementById('library');
+  if (!el) return;
+  libOpen = false;
+  el.classList.add('hidden');
+  document.body.classList.remove('lib-open');
+  if (location.hash === '#cards') history.replaceState(null, '', location.pathname);
+}
+function renderLibFilters(){
+  const oc = document.getElementById('lib-occs');
+  if (!oc) return;
+  oc.innerHTML = '';
+  const all = document.createElement('button');
+  all.type = 'button'; all.className = 'chip' + (libOcc === 'all' ? ' on' : '');
+  all.textContent = 'الكل';
+  all.onclick = () => { libOcc = 'all'; renderLibFilters(); renderLibGrid(); };
+  oc.appendChild(all);
+  OCCASIONS.forEach(o => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (libOcc === o.id ? ' on' : '');
+    b.textContent = o.label;
+    b.onclick = () => { libOcc = o.id; renderLibFilters(); renderLibGrid(); };
+    oc.appendChild(b);
+  });
+  const tn = document.getElementById('lib-tones');
+  if (tn){
+    tn.innerHTML = '';
+    const tones = ['all'].concat([...new Set(CARDS.filter(c => libOcc === 'all' || c.occ === libOcc).map(c => c.text.tone))]);
+    tones.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (libTone === t ? ' on' : '');
+      b.textContent = t === 'all' ? 'كل الأنواع' : t;
+      b.onclick = () => { libTone = t; renderLibFilters(); renderLibGrid(); };
+      tn.appendChild(b);
+    });
+  }
+}
+function renderLibGrid(){
+  const grid = document.getElementById('libgrid');
+  if (!grid) return;
+  const list = cardsByTone(cardsFor());
+  grid.innerHTML = '';
+  const cnt = document.getElementById('lib-count');
+  if (cnt) cnt.textContent = list.length + ' بركية';
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      io.unobserve(el);
+      drawCardInto(el);
+    });
+  }, {root: grid, rootMargin: '300px'});
+  list.forEach(card => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'libcard';
+    b.dataset.id = card.id;
+    const cv = document.createElement('canvas');
+    cv.width = 540; cv.height = 675;
+    b.appendChild(cv);
+    const cap = document.createElement('span');
+    cap.className = 'libcap';
+    cap.textContent = occById(card.occ).label + ' · ' + card.text.tone + ' · ' + card.design.palette.name;
+    b.appendChild(cap);
+    b.onclick = () => openCardSheet(card);
+    b.__card = card;
+    grid.appendChild(b);
+    io.observe(b);
+  });
+}
+function drawCardInto(btn){
+  const card = btn.__card;
+  const cv = btn.querySelector('canvas');
+  const x = cv.getContext('2d');
+  const nm = libName();
+  x.save();
+  drawCardTo(x, cv.width, cv.height, card.design, card.text, nm);
+  x.restore();
+}
+function openCardSheet(card){
+  libCard = card;
+  const sheet = document.getElementById('cardsheet');
+  if (!sheet) return;
+  sheet.classList.remove('hidden');
+  const inp = document.getElementById('sheetname');
+  if (inp) inp.value = (state.name || '').trim();
+  const cap = document.getElementById('sheetcap');
+  if (cap) cap.textContent = occById(card.occ).label + ' · ' + card.text.tone + ' · ' + card.design.palette.name;
+  drawSheetCard();
+}
+function drawSheetCard(){
+  const cv = document.getElementById('sheetcard');
+  if (!cv || !libCard) return;
+  cv.width = CARD_W; cv.height = CARD_H;
+  const nm = (document.getElementById('sheetname') || {}).value || '';
+  drawCardTo(cv.getContext('2d'), CARD_W, CARD_H, libCard.design, libCard.text, nm.trim());
+}
+function closeCardSheet(){
+  const sheet = document.getElementById('cardsheet');
+  if (sheet) sheet.classList.add('hidden');
+  libCard = null;
+}
+function downloadCardPng(){
+  const cv = document.getElementById('sheetcard');
+  if (!cv || !libCard) return;
+  cv.toBlob(b => {
+    const url = URL.createObjectURL(b);
+    const a = document.createElement('a');
+    const nm = ((document.getElementById('sheetname') || {}).value || '').trim();
+    a.href = url;
+    a.download = 'بركية-' + occById(libCard.occ).label + (nm ? '-' + nm : '') + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  }, 'image/png');
+}
+function makeCardVideo(){
+  if (!libCard) return;
+  const nm = ((document.getElementById('sheetname') || {}).value || '').trim();
+  state.occ = libCard.occ;
+  state.theme = libCard.design.id;
+  state.textId = libCard.text.id;
+  state.ownMode = false;
+  if (nm) state.name = nm;
+  const nameEl = document.getElementById('name');
+  if (nameEl) nameEl.value = state.name;
+  closeCardSheet();
+  closeLibrary();
+  savePrefs();
+  renderChips();
+  setAudioLoading(true);
+  invalidate();
+  ensureMix().then(() => {
+    setAudioLoading(false);
+    refreshPreview();
+    window.scrollTo(0, document.body.scrollHeight * 0.62);
+    exportVideo();
+  });
+}
+
 function initUI(){
   renderChips();
   const nameEl = document.getElementById('name');
@@ -3658,7 +3944,11 @@ async function ensureFonts(){
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const start = () => initUI();
+  const start = () => {
+    buildCards();
+    initUI();
+    if (location.hash === '#cards') openLibrary();
+  };
   ensureFonts().then(start, start);
 });
 </script>
