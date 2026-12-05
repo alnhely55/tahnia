@@ -173,13 +173,6 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
       <textarea id="own-text" maxlength="220" placeholder="اكتب تهنئتك بكلامك…"></textarea>
       <p class="hint">الكلام ده كلامك انت، مش هيظهر تحته مصدر ولا رقم آية.</p>
     </div>
-    <div id="recital-wrap">
-      <p class="label" style="margin-top:12px">التلاوة</p>
-      <div class="chips">
-        <button class="chip" data-sound="on" type="button">بتلاوة الآية</button>
-        <button class="chip" data-sound="off" type="button">بدون تلاوة</button>
-      </div>
-    </div>
   </div>
 
   <div class="card">
@@ -192,19 +185,30 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
   </div>
 
   <div class="card">
-    <p class="label">٥. الصوت</p>
-    <div class="chips" style="margin-bottom:12px">
-      <button class="chip" data-bg="duf" type="button">دف خفيف</button>
-      <button class="chip" data-bg="ambient" type="button">موسيقى هادئة</button>
-      <button class="chip" data-bg="none" type="button">بدون خلفية</button>
+    <p class="label">٥. الصوت <span>(واحد بس — مفيش خلط)</span></p>
+    <div class="chips" id="sound-chips">
+      <button class="chip" data-snd="tilawa" type="button">تلاوة</button>
+      <button class="chip" data-snd="dua" type="button">دعاء</button>
+      <button class="chip" data-snd="voice" type="button">صوت</button>
     </div>
-    <p class="label">صوتك انت <span>(اختياري — يتسجل على موبايلك ومش بيترفع)</span></p>
-    <div class="row2">
-      <button class="ghost" id="rec-btn" type="button">سجّل صوتك</button>
-      <button class="ghost hidden" id="rec-clear" type="button">امسح الصوت</button>
+    <p class="hint" id="sound-hint"></p>
+    <div id="bg-wrap" class="hidden">
+      <p class="label" style="margin-top:14px">خلفية <span>(اختياري)</span></p>
+      <div class="chips">
+        <button class="chip" data-bg="duf" type="button">دف خفيف</button>
+        <button class="chip" data-bg="ambient" type="button">موسيقى هادئة</button>
+        <button class="chip" data-bg="none" type="button">بدون خلفية</button>
+      </div>
     </div>
-    <p class="hint" id="rec-time"></p>
-    <p class="hint mic" id="mic-msg"></p>
+    <div id="voice-wrap" class="hidden">
+      <p class="label" style="margin-top:14px">صوتك انت <span>(يتسجل على موبايلك ومش بيترفع)</span></p>
+      <div class="row2">
+        <button class="ghost" id="rec-btn" type="button">سجّل صوتك</button>
+        <button class="ghost hidden" id="rec-clear" type="button">امسح الصوت</button>
+      </div>
+      <p class="hint" id="rec-time"></p>
+      <p class="hint mic" id="mic-msg"></p>
+    </div>
   </div>
 
   <div class="card">
@@ -325,6 +329,12 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
   "surah": "سُورَةُ البَقَرَةِ",
   "ayah": 152,
   "ayah_end": 152
+ },
+ "mother": {
+  "text": "وَٱخْفِضْ لَهُمَا جَنَاحَ ٱلذُّلِّ مِنَ ٱلرَّحْمَةِ وَقُل رَّبِّ ٱرْحَمْهُمَا كَمَا رَبَّيَانِى صَغِيرًۭا",
+  "surah": "سُورَةُ الإِسۡرَاءِ",
+  "ayah": 24,
+  "ayah_end": 24
  }
 };</script>
 <script>"use strict";
@@ -2239,12 +2249,18 @@ const arNum = n => String(n).split('').map(c => AR_DIGITS[+c] || c).join('');
 const OCCASIONS = [
   {id:'newborn',    label:'مولود',        kicker:'بمناسبة المولود الجديد', head:'مبروك يا {name}',
    dua:'اللهم بارك في {name}، واجعله قرة عين لأهله، ومن الصالحين'},
+  {id:'birthday',   label:'عيد ميلاد',    kicker:'بمناسبة عيد الميلاد',     head:'كل سنة وأنت طيب يا {name}',
+   dua:'كل سنة وأنت طيب يا {name}، ربنا يبارك في عمرك ويجعله كله خير', noAyah:true},
   {id:'success',    label:'نجاح',         kicker:'بمناسبة النجاح',          head:'مبروك النجاح يا {name}',
    dua:'اللهم وفّق {name} في اللي جاي، وبارك له في تعبه'},
   {id:'graduation', label:'تخرج',         kicker:'بمناسبة التخرج',          head:'مبروك التخرج يا {name}',
    dua:'اللهم ارزق {name} عملًا طيبًا يليق بتعبه'},
   {id:'wedding',    label:'جواز',         kicker:'بمناسبة الزواج',          head:'مبروك يا {name}',
    dua:'بارك الله لك، وبارك عليك، وجمع بينكما في خير'},
+  {id:'valentine',  label:'عيد حب',       kicker:'بمناسبة عيد الحب',        head:'كل سنة وأنت حبيبي يا {name}',
+   dua:'ربنا يبارك فيك يا {name}، ويديم المحبة بينا ويجمعنا على خير', noAyah:true},
+  {id:'mother',     label:'عيد الأم',     kicker:'بمناسبة عيد الأم',        head:'كل سنة وأنتي طيبة يا {name}',
+   dua:'اللهم احفظ {name}، وبارك في عمرها، وأطل في صحتها وعافيتها'},
   {id:'healing',    label:'شفاء',         kicker:'دعاء بالشفاء',            head:'شافاك الله يا {name}',
    dua:'أسأل الله العظيم رب العرش العظيم أن يشفيك، شفاءً لا يغادر سقمًا'},
   {id:'ramadan',    label:'رمضان',        kicker:'بمناسبة رمضان',           head:'رمضان كريم يا {name}',
@@ -2275,6 +2291,24 @@ const TEXTS = {
     short:'ألف مبروك يا {name} — نورت الدنيا، ربنا يبارك فيك',
     poetic:'يا {name}… أول نفس ليك فرّح قلوب كتير. ربنا يكتبلك عمر كله رضا وخير',
     family:'الحمد لله ربنا كرّمنا بيك يا {name}، ربنا يخليك لأمك وأبوك ويجعلك من الصالحين'
+  },
+  birthday: {
+    warm:'كل سنة وأنت طيب يا {name}، سنة أحلى من اللي فاتت وربنا يبارك في عمرك',
+    short:'كل سنة وأنت طيب يا {name} — عقبال مية سنة',
+    poetic:'يا {name}، كل سنة بتعدي بتكتب حكاية… ربنا يكتبلك أحلى السنين',
+    family:'كل سنة وأنت طيب يا {name}، ربنا يخليك وتفضل الضحكة في بيتنا'
+  },
+  valentine: {
+    warm:'كل سنة وأنت حبيبي يا {name}، ربنا يديم المحبة بينا ويبارك فيك',
+    short:'كل سنة وأنت حبيبي يا {name} — وكل يوم بحبك أكتر',
+    poetic:'يا {name}، القلب عنده حكاية واحدة… وأنت أولها وآخرها',
+    family:'ربنا يبارك فيك يا {name}، ويسعدك ويجمعنا دايماً على خير'
+  },
+  mother: {
+    warm:'كل سنة وأنتي طيبة يا {name}، ربنا يخليكي وتفضلي سندنا في الدنيا',
+    short:'كل سنة وأنتي طيبة يا {name} — ربنا يخليكي',
+    poetic:'يا {name}، مهما اتكلمت مش هوفيكي… ربنا يبارك في عمرك ويحفظك',
+    family:'كل سنة وأنتي طيبة يا {name}، ربنا يرزقك الصحة والعافية ويجمعنا على خير'
   },
   success: {
     warm:'مبروك يا {name}، تعبك طلع منه نتيجة تستاهلها. ربنا يباركلك في اللي جاي',
@@ -2338,11 +2372,12 @@ const TEXTS = {
   }
 };
 
-const RECITER = 'Maher_AlMuaiqly_64kbps';
+const RECITER = 'MaherAlMuaiqly128kbps';
 const AUDIO_FILES = {
   newborn:['037100'], success:['094005','094006'], graduation:['020114'],
   wedding:['030021'], healing:['026080'], ramadan:['002183'], eid:['010058'],
-  travel:['043013'], job:['014007'], umrah:['022027'], thanks:['002152']
+  travel:['043013'], job:['014007'], umrah:['022027'], thanks:['002152'],
+  mother:['017024']
 };
 
 const THEMES = [
@@ -2362,19 +2397,23 @@ const FPS = 25;
 
 /* ============ حالة ============ */
 const state = {occ:'newborn', name:'', sender:'', theme:'night', format:'story',
-  muted:false, mode:'both', ownText:'', bg:'none', voice:null, pick:null, photo:null};
+  sound:'tilawa', mode:'both', ownText:'', bg:'none', voice:null, pick:null, photo:null};
 let lastFilled = null;
 try {
   const saved = JSON.parse(localStorage.getItem('tahnia_prefs') || '{}');
-  ['occ','theme','format','mode','bg'].forEach(k => { if (saved[k]) state[k] = saved[k]; });
-  state.muted = !!saved.muted;
+  ['occ','theme','format','mode','bg','sound'].forEach(k => { if (saved[k]) state[k] = saved[k]; });
 } catch(e) {}
 const savePrefs = () => { try { localStorage.setItem('tahnia_prefs', JSON.stringify({
-  occ:state.occ, theme:state.theme, format:state.format, muted:state.muted, mode:state.mode, bg:state.bg})); } catch(e) {} };
+  occ:state.occ, theme:state.theme, format:state.format, sound:state.sound, mode:state.mode, bg:state.bg})); } catch(e) {} };
 
 const occById = id => OCCASIONS.find(o => o.id === id) || OCCASIONS[0];
 const themeById = id => THEMES.find(t => t.id === id) || THEMES[0];
 const dims = format => format === 'square' ? [1080,1080] : [1080,1920];
+const hasVerse = () => !occById(state.occ).noAyah;
+const hasAyahCard = () => hasVerse() && (state.mode === 'both' || state.mode === 'ayah');
+const tilawaOn = () => state.sound === 'tilawa' && hasAyahCard();
+const voiceOn = () => state.sound === 'voice';
+const bgOn = () => state.sound !== 'tilawa';
 
 /* ============ الصوت ============ */
 let actx = null;
@@ -2439,12 +2478,14 @@ function buildTL(audioDur, voiceDur){
     segs[name] = {a, b, c, d}; t = d; return segs[name];
   };
   const mode = state.mode;
-  const hasAyah = (mode === 'both' || mode === 'ayah');
-  const hasDua  = (mode === 'both' || mode === 'dua');
+  const noAyah = !!occById(state.occ).noAyah;
+  const hasAyah = !noAyah && (mode === 'both' || mode === 'ayah');
+  const reciting = hasAyah && state.sound === 'tilawa';
   const hasOwn  = (mode === 'own');
+  const hasDua  = !hasOwn && (noAyah || mode === 'both' || mode === 'dua');
   mk('title', 3.7);
   let ayahSeg = null, midSeg = null;
-  if (hasAyah) ayahSeg = mk('ayah', 1.05 + (audioDur || 5) + 0.3);
+  if (hasAyah) ayahSeg = mk('ayah', reciting ? (1.05 + (audioDur || 5) + 0.3) : (2.4 + Math.min(9, ((QURAN[state.occ] || {}).text || '').length / 26)));
   if (hasDua) midSeg = mk('dua', 3.6);
   if (hasOwn){
     const len = (state.ownText || '').trim().length;
@@ -2472,15 +2513,6 @@ function buildMix(total, audio, voice, bg){
   const sr = (audio && audio.sampleRate) || (voice && voice.sampleRate) || (bg && bg.sampleRate) || 48000;
   const n = Math.round(total * sr);
   const out = new Float32Array(n);
-  const voiceOn = voice ? {s: TL.voiceStart, e: TL.voiceStart + voice.duration} : null;
-  const duck = t => {
-    if (!voiceOn) return 1;
-    const R = 0.28;
-    if (t < voiceOn.s - R || t > voiceOn.e + R) return 1;
-    if (t < voiceOn.s) return 1 - 0.55 * ((t - (voiceOn.s - R)) / R);
-    if (t > voiceOn.e) return 0.45 + 0.55 * ((t - voiceOn.e) / R);
-    return 0.45;
-  };
   const place = (pcm, start, gain) => {
     const off = Math.round(start * sr);
     for (let i = 0; i < pcm.length; i++){
@@ -2490,8 +2522,11 @@ function buildMix(total, audio, voice, bg){
       out[j] += pcm[i] * gain((j - off) / sr);
     }
   };
-  if (audio) place(audio.pcm, TL.audioStart, duck);
-  if (voice) place(voice.pcm, TL.voiceStart, () => 1.25);
+  const peakOf = pcm => { let m = 0; for (let i = 0; i < pcm.length; i++){ const v = Math.abs(pcm[i]); if (v > m) m = v; } return m; };
+  const gAudio = audio ? Math.min(6, 0.85 / Math.max(0.02, peakOf(audio.pcm))) : 0;
+  const gVoice = voice ? Math.min(6, 0.92 / Math.max(0.02, peakOf(voice.pcm))) : 0;
+  if (audio) place(audio.pcm, TL.audioStart, () => gAudio);
+  if (voice) place(voice.pcm, TL.voiceStart, () => gVoice);
   if (bg){
     const off = Math.round(TL.bgStart * sr);
     let k = 0;
@@ -2502,18 +2537,22 @@ function buildMix(total, audio, voice, bg){
       k++; if (k >= bg.pcm.length) k = 0;
     }
   }
-  let peak = 0;
-  for (let i = 0; i < n; i++){ const v = Math.abs(out[i]); if (v > peak) peak = v; }
-  if (peak > 0.97){ const g = 0.97 / peak; for (let i = 0; i < n; i++) out[i] *= g; }
+  const lim = 0.94;
+  for (let i = 0; i < n; i++){
+    const v = out[i];
+    if (v > lim) out[i] = lim + (1 - lim) * Math.tanh((v - lim) / (1 - lim));
+    else if (v < -lim) out[i] = -(lim + (1 - lim) * Math.tanh((-v - lim) / (1 - lim)));
+  }
   return {pcm: out, sampleRate: sr, duration: n / sr};
 }
 
 async function ensureMix(){
   if (mixCache) return mixCache;
-  const audio = (state.muted || state.mode === 'dua' || state.mode === 'own') ? null : await loadAudio(state.occ);
-  TL = buildTL(audio ? audio.duration : 0, state.voice ? state.voice.duration : 0);
-  const bg = await loadBg(state.bg);
-  mixCache = buildMix(TL.total, audio, state.voice, bg);
+  const audio = tilawaOn() ? await loadAudio(state.occ) : null;
+  const voice = voiceOn() ? state.voice : null;
+  TL = buildTL(audio ? audio.duration : 0, voice ? voice.duration : 0);
+  const bg = bgOn() ? await loadBg(state.bg) : null;
+  mixCache = buildMix(TL.total, audio, voice, bg);
   updateMeta();
   return mixCache;
 }
@@ -2526,7 +2565,7 @@ function buildData(){
   const fill = s => s.replace(/\{name\}/g, nm || 'صاحبي');
   const ref = q.surah ? (q.surah.replace(/^سُورَةُ\s*/, 'سورة ') + ' · ' + arNum(q.ayah) +
     (q.ayah_end && q.ayah_end !== q.ayah ? '–' + arNum(q.ayah_end) : '')) : '';
-  return {kicker:o.kicker, head:fill(o.head), ayah:q.text || '', ref, dua:fill(o.dua),
+  return {occ:o.id, kicker:o.kicker, head:fill(o.head), ayah:q.text || '', ref, dua:fill(o.dua),
           own:(state.ownText || '').trim(), name:nm, sender:(state.sender || '').trim(),
           photo:state.photo || null};
 }
@@ -2613,6 +2652,183 @@ function drawOrnament(ctx, cx, cy, s, alpha, color){
     ctx.moveTo(cx + dir * 62 * s, cy);
     ctx.quadraticCurveTo(cx + dir * 150 * s, cy - 16 * s, cx + dir * 250 * s, cy);
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const DECOR = {
+  newborn:'bubbles', birthday:'balloons', success:'confetti', graduation:'confetti',
+  wedding:'petals', valentine:'hearts', mother:'flowers', healing:'rays',
+  ramadan:'lanterns', eid:'eid', travel:'planes', job:'sparks', umrah:'orbit', thanks:'sparks'
+};
+const rnd = (a, b) => a + Math.random() * (b - a);
+const decorCache = {};
+function decoParts(kind){
+  if (decorCache[kind]) return decorCache[kind];
+  const cfg = {
+    confetti:{n:28, sp:[.10,.20], s:[.55,1]},
+    balloons:{n:9,  sp:[.035,.075], s:[.7,1.15]},
+    hearts:  {n:14, sp:[.045,.09], s:[.6,1.1]},
+    petals:  {n:20, sp:[.05,.11], s:[.6,1.1]},
+    flowers: {n:16, sp:[.04,.085], s:[.6,1.1]},
+    bubbles: {n:18, sp:[.03,.075], s:[.4,1]},
+    sparks:  {n:24, sp:[0,0], s:[.4,1]},
+    planes:  {n:5,  sp:[.02,.05], s:[.7,1.1]},
+    lanterns:{n:7,  sp:[0,0], s:[.7,1.15]},
+    eid:     {n:18, sp:[0,0], s:[.4,1]},
+    rays:    {n:6,  sp:[0,0], s:[.6,1]},
+    orbit:   {n:14, sp:[0,0], s:[.5,1]}
+  }[kind] || {n:0, sp:[0,0], s:[.5,1]};
+  const arr = Array.from({length:cfg.n}, (_, i) => ({
+    x: rnd(.03,.97), y: rnd(0,1), sp: rnd(cfg.sp[0], cfg.sp[1]), s: rnd(cfg.s[0], cfg.s[1]),
+    w: rnd(.05,.14), ph: rnd(0,6.28), rot: rnd(0,6.28), rs: rnd(-2,2), k: i
+  }));
+  decorCache[kind] = arr;
+  return arr;
+}
+
+const spriteCache = {};
+function crescentSprite(color, r){
+  const key = 'cr' + color + Math.round(r);
+  if (spriteCache[key]) return spriteCache[key];
+  const s = document.createElement('canvas');
+  s.width = s.height = Math.ceil(r * 4);
+  const x = s.getContext('2d');
+  x.fillStyle = color;
+  x.beginPath(); x.arc(r * 2, r * 2, r, 0, 6.2832); x.fill();
+  x.globalCompositeOperation = 'destination-out';
+  x.beginPath(); x.arc(r * 2 + r * 0.58, r * 2 - r * 0.2, r * 0.94, 0, 6.2832); x.fill();
+  spriteCache[key] = s;
+  return s;
+}
+
+function drawDecor(ctx, t, CW, CH, occId, th){
+  const kind = DECOR[occId];
+  if (!kind) return;
+  const P = decoParts(kind), u = CW / 1080;
+  const band = ny => ny < 0.185 ? 1 : ny < 0.255 ? 1 - (ny - 0.185) / 0.07
+    : ny < 0.755 ? 0 : ny < 0.825 ? (ny - 0.755) / 0.07 : 1;
+  const okWm = (x, y) => !(x < CW * 0.34 && y > CH * 0.905);
+  const cols = [th.accent, 'rgba(255,255,255,0.92)', '#F2C14E', '#8FD3C4', '#E9A6B8'];
+  ctx.save();
+  for (const p of P){
+    if (kind === 'confetti'){
+      const ny = ((p.y + t * p.sp) % 1.12) - 0.06, a = band(ny); if (a <= 0) continue;
+      const x = (p.x + 0.015 * Math.sin(t * 0.8 + p.ph)) * CW, y = ny * CH;
+      if (!okWm(x, y)) continue;
+      const sz = (5 + p.s * 7) * u;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + t * p.rs);
+      ctx.globalAlpha = a * 0.8; ctx.fillStyle = cols[p.k % cols.length];
+      ctx.fillRect(-sz / 2, -sz * 1.3, sz, sz * 2.6);
+      ctx.restore();
+    } else if (kind === 'balloons'){
+      const ny = 1.08 - ((p.y + t * p.sp) % 1.18), a = band(ny); if (a <= 0) continue;
+      const x = (p.x + 0.02 * Math.sin(t * 0.6 + p.ph)) * CW, y = ny * CH;
+      const r = 25 * p.s * u;
+      if (!okWm(x, y)) continue;
+      ctx.globalAlpha = a * 0.6; ctx.fillStyle = cols[p.k % cols.length];
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.84, r, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = a * 0.32; ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.4 * u;
+      ctx.beginPath(); ctx.moveTo(x, y + r); ctx.quadraticCurveTo(x + 7 * u, y + r * 2.2, x, y + r * 3.2); ctx.stroke();
+    } else if (kind === 'hearts'){
+      const ny = 1.06 - ((p.y + t * p.sp) % 1.16), a = band(ny); if (a <= 0) continue;
+      const x = (p.x + 0.025 * Math.sin(t * 0.7 + p.ph)) * CW, y = ny * CH, sz = 13 * p.s * u;
+      if (!okWm(x, y)) continue;
+      ctx.globalAlpha = a * 0.55; ctx.fillStyle = p.k % 3 === 0 ? '#F2B8C6' : '#E9899B';
+      ctx.beginPath();
+      ctx.moveTo(x, y + sz * 0.9);
+      ctx.bezierCurveTo(x - sz * 1.5, y - sz * 0.2, x - sz * 0.6, y - sz * 1.2, x, y - sz * 0.45);
+      ctx.bezierCurveTo(x + sz * 0.6, y - sz * 1.2, x + sz * 1.5, y - sz * 0.2, x, y + sz * 0.9);
+      ctx.fill();
+    } else if (kind === 'petals'){
+      const ny = ((p.y + t * p.sp) % 1.12) - 0.06, a = band(ny); if (a <= 0) continue;
+      const x = (p.x + 0.03 * Math.sin(t * 0.5 + p.ph)) * CW, y = ny * CH, sz = 9 * p.s * u;
+      if (!okWm(x, y)) continue;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + t * p.rs * 0.5);
+      ctx.globalAlpha = a * 0.5; ctx.fillStyle = p.k % 3 === 0 ? '#F6D9C4' : '#EFB7C4';
+      ctx.beginPath(); ctx.ellipse(0, 0, sz * 1.5, sz * 0.8, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    } else if (kind === 'flowers'){
+      const ny = ((p.y + t * p.sp) % 1.12) - 0.06, a = band(ny); if (a <= 0) continue;
+      const x = (p.x + 0.035 * Math.sin(t * 0.45 + p.ph)) * CW, y = ny * CH, sz = 7 * p.s * u;
+      if (!okWm(x, y)) continue;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + t * p.rs * 0.4);
+      ctx.globalAlpha = a * 0.5; ctx.fillStyle = p.k % 2 ? '#F7CFD9' : '#F3E3C8';
+      for (let i = 0; i < 5; i++){
+        const ang = i * 1.2566;
+        ctx.beginPath(); ctx.ellipse(Math.cos(ang) * sz, Math.sin(ang) * sz, sz * 0.85, sz * 0.5, ang, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+    } else if (kind === 'bubbles'){
+      const ny = 1.06 - ((p.y + t * p.sp) % 1.16), a = band(ny); if (a <= 0) continue;
+      const x = (p.x + 0.02 * Math.sin(t * 0.9 + p.ph)) * CW, y = ny * CH, r = 7 * p.s * u;
+      ctx.globalAlpha = a * 0.3; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6 * u;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke();
+    } else if (kind === 'sparks'){
+      const ny = p.y < 0.5 ? 0.02 + p.y * 2 * 0.16 : 0.83 + (p.y - 0.5) * 2 * 0.12;
+      const a = band(ny) * (0.3 + 0.7 * Math.abs(Math.sin(t * 1.3 + p.ph)));
+      const x = p.x * CW, y = ny * CH;
+      if (!okWm(x, y)) continue;
+      ctx.globalAlpha = a * 0.65; ctx.fillStyle = th.accent;
+      ctx.beginPath(); ctx.arc(x, y, 2.6 * p.s * u, 0, 6.2832); ctx.fill();
+    } else if (kind === 'planes'){
+      const ny = p.k % 2 ? 0.075 : 0.885;
+      const x = (((p.x + t * p.sp) % 1.15) - 0.07) * CW;
+      const y = (ny + 0.012 * Math.sin(t * 0.8 + p.ph)) * CH, sz = 10 * p.s * u;
+      ctx.globalAlpha = 0.42; ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.3);
+      ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-sz * 0.75, sz * 0.6); ctx.lineTo(-sz * 0.2, 0);
+      ctx.lineTo(-sz * 0.75, -sz * 0.6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    } else if (kind === 'lanterns'){
+      const x = p.x * CW, len = (0.045 + 0.05 * p.s) * CH;
+      const w = 19 * p.s * u, h = 28 * p.s * u;
+      ctx.save(); ctx.translate(x, 0); ctx.rotate(0.09 * Math.sin(t * 0.9 + p.ph));
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(232,199,123,0.65)'; ctx.lineWidth = 1.5 * u;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke();
+      ctx.translate(0, len + h * 0.55);
+      ctx.fillStyle = p.k % 2 ? 'rgba(232,199,123,0.5)' : 'rgba(214,120,90,0.45)';
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.5, -h * 0.5); ctx.lineTo(w * 0.5, -h * 0.5);
+      ctx.lineTo(w * 0.62, h * 0.5); ctx.lineTo(-w * 0.62, h * 0.5); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.32; ctx.fillStyle = 'rgba(255,236,180,0.95)';
+      ctx.beginPath(); ctx.ellipse(0, 0, w * 0.26, h * 0.3, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    } else if (kind === 'eid'){
+      const ny = 0.02 + p.y * 0.19;
+      const a = (0.25 + 0.75 * Math.abs(Math.sin(t * 1.1 + p.ph))) * band(ny);
+      const x = p.x * CW, y = ny * CH;
+      if (!okWm(x, y)) continue;
+      ctx.globalAlpha = a * 0.6; ctx.fillStyle = th.accent;
+      const sz = 3.4 * p.s * u;
+      ctx.beginPath(); ctx.moveTo(x, y - sz); ctx.lineTo(x + sz * 0.7, y); ctx.lineTo(x, y + sz);
+      ctx.lineTo(x - sz * 0.7, y); ctx.closePath(); ctx.fill();
+    } else if (kind === 'rays'){
+      const x0 = p.x * CW, w = p.w * CW * 0.55;
+      ctx.globalAlpha = 0.045 + 0.028 * Math.sin(t * 0.5 + p.ph);
+      ctx.fillStyle = '#FFF3D0';
+      ctx.save(); ctx.translate(x0, -CH * 0.05); ctx.rotate(0.16 + 0.07 * Math.sin(t * 0.3 + p.ph));
+      ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w * 2.1, CH * 0.5); ctx.lineTo(-w * 1.3, CH * 0.5);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    } else if (kind === 'orbit'){
+      const cx0 = CW * 0.5, cy0 = CH * 0.115, rx = CW * 0.28, ry = CH * 0.042;
+      const ang = t * 0.55 + p.k * (6.2832 / P.length);
+      const x = cx0 + Math.cos(ang) * rx, y = cy0 + Math.sin(ang) * ry;
+      ctx.globalAlpha = 0.3 + 0.3 * Math.sin(ang);
+      ctx.fillStyle = th.accent;
+      ctx.beginPath(); ctx.arc(x, y, 3.2 * p.s * u, 0, 6.2832); ctx.fill();
+    }
+  }
+  if (kind === 'eid'){
+    const cr = 30 * u, ccx = CW * 0.845, ccy = CH * 0.075;
+    const sp = crescentSprite(th.accent, cr);
+    ctx.globalAlpha = 0.6;
+    ctx.drawImage(sp, ccx - sp.width / 2, ccy - sp.height / 2);
+  }
+  if (kind === 'orbit'){
+    const cx0 = CW * 0.5, cy0 = CH * 0.115;
+    ctx.globalAlpha = 0.12; ctx.strokeStyle = th.accent; ctx.lineWidth = 1.4 * u;
+    ctx.beginPath(); ctx.ellipse(cx0, cy0, CW * 0.28, CH * 0.042, 0, 0, 6.2832); ctx.stroke();
   }
   ctx.restore();
 }
@@ -2704,6 +2920,7 @@ function drawScene(ctx, t, W, H, d, th, tl){
   const cx = CW / 2;
   const isSquare = CH < 1300;
   const S2 = tl.segs;
+  drawDecor(ctx, t, CW, CH, d.occ, th);
 
   /* 1: العنوان */
   const a1 = segA(t, S2.title);
@@ -2868,8 +3085,9 @@ function updateMeta(){
   const el = document.getElementById('meta');
   if (!el) return;
   const bits = ['مدة الفيديو ' + arNum(Math.round(TL.total)) + ' ثانية'];
-  if (state.voice) bits.push('بصوتك');
-  if (!state.muted && (state.mode === 'both' || state.mode === 'ayah')) bits.push('بتلاوة الآية');
+  if (voiceOn() && state.voice) bits.push('بصوتك');
+  if (tilawaOn()) bits.push('بتلاوة الآية');
+  if (state.sound === 'dua') bits.push('بدون تلاوة');
   if (state.bg === 'duf') bits.push('بدف خفيف');
   if (state.bg === 'ambient') bits.push('بموسيقى هادئة');
   if (state.photo) bits.push('بصورة');
@@ -2912,8 +3130,8 @@ async function play(){
 /* ============ التصدير ============ */
 async function pickAudioCfg(sampleRate){
   const cands = [
-    {codec:'mp4a.40.2', mux:'aac', sampleRate, numberOfChannels:1, bitrate:96000},
-    {codec:'opus', mux:'opus', sampleRate, numberOfChannels:1, bitrate:64000}
+    {codec:'mp4a.40.2', mux:'aac', sampleRate, numberOfChannels:1, bitrate:160000},
+    {codec:'opus', mux:'opus', sampleRate, numberOfChannels:1, bitrate:128000}
   ];
   for (const c of cands){
     try {
@@ -3126,9 +3344,10 @@ async function startRecording(){
   }
   try {
     setMicMsg('المتصفح هيطلب إذن المايك — اضغط "سماح".', '');
-    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
-    const type = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-    recorder = new MediaRecorder(stream, type ? {mimeType:type} : undefined);
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:false, autoGainControl:true, channelCount:1}});
+    const type = ['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    recorder = new MediaRecorder(stream, type ? {mimeType:type, audioBitsPerSecond:128000} : {audioBitsPerSecond:128000});
     recChunks = [];
     recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
     recorder.onstop = async () => {
@@ -3199,6 +3418,8 @@ function renderChips(){
     b.textContent = o.label;
     b.onclick = () => {
       state.occ = o.id; savePrefs();
+      if (o.noAyah && (state.mode === 'both' || state.mode === 'ayah')) state.mode = 'dua';
+      if (state.sound === 'tilawa' && !hasAyahCard()) state.sound = 'dua';
       if (state.pick){
         const val = textFor(o.id, state.pick);
         state.ownText = val; lastFilled = val;
@@ -3221,17 +3442,33 @@ function renderChips(){
     thWrap.appendChild(b);
   });
   document.querySelectorAll('[data-format]').forEach(el => el.classList.toggle('on', el.dataset.format === state.format));
-  document.querySelectorAll('[data-sound]').forEach(el => {
-    const on = (el.dataset.sound === 'on');
-    el.classList.toggle('on', on !== state.muted);
+  document.querySelectorAll('[data-snd]').forEach(el => {
+    const snd = el.dataset.snd;
+    el.classList.toggle('hidden', snd === 'tilawa' && !hasAyahCard());
+    el.classList.toggle('on', snd === state.sound);
   });
-  document.querySelectorAll('[data-mode]').forEach(el => el.classList.toggle('on', el.dataset.mode === state.mode));
+  const noAyah = !!occById(state.occ).noAyah;
+  document.querySelectorAll('[data-mode]').forEach(el => {
+    const isVerse = (el.dataset.mode === 'both' || el.dataset.mode === 'ayah');
+    el.classList.toggle('hidden', isVerse && noAyah);
+    el.classList.toggle('on', el.dataset.mode === state.mode);
+  });
   document.querySelectorAll('[data-bg]').forEach(el => el.classList.toggle('on', el.dataset.bg === state.bg));
   const own = document.getElementById('own-wrap');
   if (own) own.classList.toggle('hidden', state.mode !== 'own');
   renderTextChips();
-  const recWrap = document.getElementById('recital-wrap');
-  if (recWrap) recWrap.classList.toggle('hidden', !(state.mode === 'both' || state.mode === 'ayah'));
+  const bgWrap = document.getElementById('bg-wrap');
+  if (bgWrap) bgWrap.classList.toggle('hidden', state.sound === 'tilawa');
+  const vWrap = document.getElementById('voice-wrap');
+  if (vWrap) vWrap.classList.toggle('hidden', state.sound !== 'voice');
+  const hint = document.getElementById('sound-hint');
+  if (hint){
+    hint.textContent = state.sound === 'tilawa'
+      ? 'تلاوة الآية بس — من غير موسيقى ولا خلفية ولا صوت تاني.'
+      : state.sound === 'dua'
+        ? 'الفيديو بدون تلاوة. تقدر تحط خلفية هادية تحت الدعاء.'
+        : 'سجّل صوتك وانت بتقرا التهنئة — هو الصوت الوحيد في الفيديو.';
+  }
 }
 
 function textFor(occ, tone){
@@ -3341,11 +3578,19 @@ function initUI(){
   document.querySelectorAll('[data-format]').forEach(el => {
     el.onclick = () => { state.format = el.dataset.format; savePrefs(); sizePreview(); renderChips(); refreshPreview(); };
   });
-  document.querySelectorAll('[data-sound]').forEach(el => {
-    el.onclick = () => { state.muted = (el.dataset.sound === 'off'); savePrefs(); renderChips(); invalidate(); ensureMix().then(refreshPreview); };
+  document.querySelectorAll('[data-snd]').forEach(el => {
+    el.onclick = () => {
+      state.sound = el.dataset.snd;
+      if (state.sound === 'tilawa' && state.bg !== 'none') state.bg = 'none';
+      savePrefs(); renderChips(); invalidate(); ensureMix().then(refreshPreview);
+    };
   });
   document.querySelectorAll('[data-mode]').forEach(el => {
-    el.onclick = () => { state.mode = el.dataset.mode; savePrefs(); renderChips(); invalidate(); ensureMix().then(refreshPreview); };
+    el.onclick = () => {
+      state.mode = el.dataset.mode; savePrefs();
+      if (state.sound === 'tilawa' && !hasAyahCard()) state.sound = 'dua';
+      renderChips(); invalidate(); ensureMix().then(refreshPreview);
+    };
   });
   document.querySelectorAll('[data-bg]').forEach(el => {
     el.onclick = () => { state.bg = el.dataset.bg; savePrefs(); renderChips(); invalidate(); ensureMix().then(refreshPreview); };
