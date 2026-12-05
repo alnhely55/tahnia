@@ -160,6 +160,22 @@ body.lib-open{overflow:hidden}
 .famrow input{min-width:0}
 .famrow .hint{grid-column:1 / -1;margin:0}
 
+.diary-banner{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px;
+  padding:10px 12px;border-radius:14px;background:rgba(232,199,123,.12);border:1px solid rgba(232,199,123,.35)}
+.diary-banner span{font-size:13px;line-height:1.5;color:var(--cream,#FBF6EA)}
+.diary-banner.hidden{display:none}
+.diary-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.diary-form input,.diary-form select{min-width:0}
+.diary-form .primary{grid-column:1 / -1}
+.diary-form .hint{grid-column:1 / -1;margin:0}
+.diary-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
+  border-top:1px solid rgba(251,246,234,.10)}
+.diary-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.diary-info b{font-size:13.5px;font-weight:700;color:var(--cream,#FBF6EA)}
+.diary-info span{font-size:12px;color:rgba(251,246,234,.62)}
+.diary-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.diary-btns .ghost{font-size:11.5px;padding:6px 9px}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -184,6 +200,11 @@ if ('serviceWorker' in navigator){
 
   <h1>اعمل تهنئة بالفيديو باسم اللي بتحبه</h1>
   <p class="sub">اختار المناسبة، اكتب الاسم، واختار دعاء أو تهنئة جاهزة أو كلامك انت — وتقدر تحط صورة وتسجل صوتك. الفيديو جاهز تبعته على واتساب.</p>
+
+  <div id="diary-banner" class="diary-banner hidden">
+    <span id="diary-banner-text"></span>
+    <button class="ghost" id="diary-banner-btn" type="button">اعملها دلوقتي</button>
+  </div>
 
   <div class="card">
     <p class="label">١. المناسبة</p>
@@ -282,6 +303,24 @@ if ('serviceWorker' in navigator){
       </div>
     </div>
     <p class="hint" id="photo-msg">الصورة بتفضل على موبايلك ومش بتترفع لأي مكان، وبتتقص مربع من النص.</p>
+  </div>
+
+  <div class="card" id="diary-card">
+    <p class="label">٨. مفكرة المناسبات <span>(بتتخزن على موبايلك بس)</span></p>
+    <p class="hint">احفظ الاسم والتاريخ، والموقع يفكّرك قبلها بكام يوم كل ما تفتحه، وتقدر تحطها في تقويم موبايلك بتذكير.</p>
+    <div class="diary-form">
+      <input id="diary-name" type="text" maxlength="28" placeholder="اسم صاحب المناسبة" autocomplete="off">
+      <select id="diary-occ"></select>
+      <input id="diary-date" type="date">
+      <select id="diary-days">
+        <option value="1">قبلها بيوم</option>
+        <option value="3" selected>قبلها بـ٣ أيام</option>
+        <option value="7">قبلها بأسبوع</option>
+      </select>
+      <button class="primary" id="diary-save" type="button">احفظ في المفكرة</button>
+      <p class="hint" id="diary-msg"></p>
+    </div>
+    <div id="diary-list"></div>
   </div>
 
   <div class="stage">
@@ -2630,6 +2669,7 @@ async function startNameRec(){
         nameRecClip = {pcm, sampleRate: buf.sampleRate, duration: pcm.length / buf.sampleRate};
         nameRecSlug = nameSlug(state.name);
         nameCache = {key: nameRecSlug, val: nameRecClip};
+        persistNameClip(nameRecSlug, nameRecClip);
         say('اتسجل صوتك (' + arNum(Math.round(nameRecClip.duration*10)/10) + ' ثانية) — هنستخدمه بدل المقطع الجاهز.', 'ok');
         if (!state.voice){ state.voice = true; savePrefs(); renderChips(); }
         updateNameHint(); invalidate();
@@ -2648,6 +2688,7 @@ async function startNameRec(){
 }
 
 function clearNameRec(){
+  if (nameRecSlug) dbDel('audio', 'name:' + nameRecSlug);
   nameRecClip = null; nameRecSlug = null; nameCache = {key: null, val: null};
   const hint = document.getElementById('name-rec-hint');
   if (hint){ hint.textContent = ''; hint.className = 'hint'; }
@@ -2657,7 +2698,16 @@ function clearNameRec(){
 async function loadNameClip(){
   const slug0 = nameSlug(state.name);
   if (nameRecClip && slug0 && nameRecSlug === slug0) return nameRecClip;
-  if (!NAME_AUDIO || !voiceOn()) return null;
+  if (!voiceOn()) return null;
+  if (slug0){
+    const saved = await savedNameClip(slug0);
+    if (saved && saved.pcm && saved.pcm.length){
+      const clip = {pcm: saved.pcm, sampleRate: saved.sampleRate, duration: saved.duration || saved.pcm.length / saved.sampleRate};
+      nameCache = {key: slug0, val: clip};
+      return clip;
+    }
+  }
+  if (!NAME_AUDIO) return null;
   const slug = slug0;
   if (!slug) return null;
   if (nameCache.key === slug) return nameCache.val;
@@ -3604,6 +3654,7 @@ async function toggleFamRec(i){
         if (dur < 0.6){ famMsg('التسجيل قصير أوي — جرّب تاني.', 'err'); }
         else {
           state.fam[idx] = {label: famLabels[idx] || famSlotLabel(idx), pcm, sampleRate: buf.sampleRate, duration: dur};
+          persistFam(idx, state.fam[idx]);
           famMsg('اتسجل صوت رقم ' + arNum(idx + 1) + ' (' + arNum(Math.round(dur)) + ' ثانية).', 'ok');
         }
       } catch(e){ famMsg('مش قادر أقرا التسجيل. جرّب تاني.', 'err'); }
@@ -3642,6 +3693,7 @@ function stopFamRec(){
 
 function clearFam(i){
   state.fam[i] = null;
+  dropFam(i);
   famMsg('');
   renderFam(); updateVoiceUI(); invalidate();
   ensureMix().then(refreshPreview);
@@ -4542,7 +4594,9 @@ function initUI(){
   document.getElementById('poster').onclick = downloadPoster;
   sizePreview();
   updateVoiceUI();
-renderFam();
+  renderFam();
+  restoreRecordings();
+  initDiary();
   refreshPreview();
   setAudioLoading(true);
   ensureMix().then(() => { setAudioLoading(false); refreshPreview(); });
@@ -4570,6 +4624,236 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   ensureFonts().then(start, start);
 });
+/* ============ تخزين على الجهاز (IndexedDB) + مفكرة المناسبات ============ */
+const DB_NAME = 'tahnia-store', DB_VER = 1;
+let dbP = null;
+
+function db(){
+  if (dbP) return dbP;
+  dbP = new Promise((res, rej) => {
+    if (!window.indexedDB){ rej(new Error('no idb')); return; }
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('audio')) d.createObjectStore('audio');
+      if (!d.objectStoreNames.contains('diary')) d.createObjectStore('diary', {keyPath:'id'});
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function dbPut(store, key, val){
+  try {
+    const d = await db();
+    return await new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readwrite');
+      const os = tx.objectStore(store);
+      if (os.keyPath) os.put(val); else os.put(val, key);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch(e){ return false; }
+}
+async function dbGet(store, key){
+  try {
+    const d = await db();
+    return await new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readonly');
+      const rq = tx.objectStore(store).get(key);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => rej(rq.error);
+    });
+  } catch(e){ return null; }
+}
+async function dbAll(store){
+  try {
+    const d = await db();
+    return await new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readonly');
+      const rq = tx.objectStore(store).getAll();
+      rq.onsuccess = () => res(rq.result || []);
+      rq.onerror = () => rej(rq.error);
+    });
+  } catch(e){ return []; }
+}
+async function dbDel(store, key){
+  try {
+    const d = await db();
+    return await new Promise((res, rej) => {
+      const tx = d.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch(e){ return false; }
+}
+
+/* ---- أصوات محفوظة: الاسم + أصوات العيلة ---- */
+const persistNameClip = (slug, clip) => slug && clip ? dbPut('audio', 'name:' + slug, {pcm: clip.pcm, sampleRate: clip.sampleRate, duration: clip.duration}) : Promise.resolve(false);
+const savedNameClip = slug => slug ? dbGet('audio', 'name:' + slug) : Promise.resolve(null);
+const persistFam = (i, clip) => clip ? dbPut('audio', 'fam:' + i, {label: clip.label || '', pcm: clip.pcm, sampleRate: clip.sampleRate, duration: clip.duration}) : Promise.resolve(false);
+const dropFam = i => dbDel('audio', 'fam:' + i);
+
+async function restoreRecordings(){
+  for (let i = 0; i < 3; i++){
+    const c = await dbGet('audio', 'fam:' + i);
+    if (c && c.pcm && c.pcm.length){
+      state.fam[i] = {label: c.label || '', pcm: c.pcm, sampleRate: c.sampleRate, duration: c.duration || c.pcm.length / c.sampleRate};
+      if (!famLabels[i] && c.label) famLabels[i] = c.label;
+    }
+  }
+  renderFam();
+  const anyFam = state.fam.some(Boolean);
+  if (anyFam){ famMsg('أصوات العيلة المحفوظة رجعت زي ما هي.', 'ok'); invalidate(); }
+}
+
+/* ---- المفكرة ---- */
+let diary = [];
+const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+function daysUntil(ds){
+  if (!ds) return null;
+  const t = new Date(ds + 'T00:00:00');
+  if (isNaN(t.getTime())) return null;
+  const n = new Date(); n.setHours(0, 0, 0, 0);
+  return Math.round((t - n) / 86400000);
+}
+function fmtDate(ds){
+  const d = new Date(ds + 'T00:00:00');
+  if (isNaN(d.getTime())) return ds || '';
+  return arNum(d.getDate()) + ' ' + MONTHS_AR[d.getMonth()] + ' ' + arNum(d.getFullYear());
+}
+function diaryLine(e){
+  const d = daysUntil(e.date);
+  const when = d === null ? '' : d === 0 ? 'النهاردة' : d === 1 ? 'بكرة' : d === 2 ? 'فاضل يومين' : d > 2 ? 'فاضل ' + arNum(d) + ' أيام' : 'فاتت';
+  return { title: (occById(e.occ).label || '') + ' — ' + (e.name || ''), sub: fmtDate(e.date) + (when ? ' · ' + when : '') };
+}
+function diaryMsg(t, kind){
+  const el = document.getElementById('diary-msg');
+  if (!el) return;
+  el.textContent = t || '';
+  el.className = 'hint' + (kind ? ' ' + kind : '');
+}
+function renderDiary(){
+  const box = document.getElementById('diary-list');
+  if (!box) return;
+  if (!diary.length){ box.innerHTML = '<p class="hint">مفيش مناسبات محفوظة لسه.</p>'; return; }
+  diary.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  box.innerHTML = '';
+  diary.forEach(e => {
+    const info = diaryLine(e);
+    const row = document.createElement('div');
+    row.className = 'diary-item';
+    row.innerHTML = '<div class="diary-info"><b>' + info.title + '</b><span>' + info.sub + '</span></div>'
+      + '<div class="diary-btns">'
+      + '<button class="ghost" data-act="go" type="button">اعملها</button>'
+      + '<button class="ghost" data-act="ics" type="button">التقويم</button>'
+      + '<button class="ghost" data-act="del" type="button">امسح</button>'
+      + '</div>';
+    row.querySelector('[data-act="go"]').addEventListener('click', () => loadDiaryEntry(e));
+    row.querySelector('[data-act="ics"]').addEventListener('click', () => downloadIcs(e));
+    row.querySelector('[data-act="del"]').addEventListener('click', () => deleteDiaryEntry(e.id));
+    box.appendChild(row);
+  });
+}
+async function saveDiaryEntry(){
+  const name = (document.getElementById('diary-name').value || '').trim();
+  const occ = document.getElementById('diary-occ').value;
+  const date = document.getElementById('diary-date').value;
+  const days = parseInt(document.getElementById('diary-days').value, 10) || 3;
+  if (!name){ diaryMsg('اكتب الاسم الأول.', 'err'); return; }
+  if (!date){ diaryMsg('اختار التاريخ.', 'err'); return; }
+  const e = {id: 'd' + Date.now(), name, occ, date, days};
+  diary.push(e);
+  await dbPut('diary', e.id, e);
+  diaryMsg('اتحفظت في المفكرة. هنفكّرك قبلها بـ' + arNum(days) + ' أيام.', 'ok');
+  document.getElementById('diary-name').value = '';
+  renderDiary(); checkDiaryBanner();
+}
+async function deleteDiaryEntry(id){
+  diary = diary.filter(x => x.id !== id);
+  await dbDel('diary', id);
+  renderDiary(); checkDiaryBanner();
+}
+function loadDiaryEntry(e){
+  state.occ = e.occ;
+  state.textId = null;
+  state.name = e.name || '';
+  const nm = document.getElementById('name');
+  if (nm) nm.value = state.name;
+  invalidate();
+  renderChips(); updateVoiceUI(); updateNameHint();
+  ensureMix().then(refreshPreview);
+  const stage = document.querySelector('.stage');
+  if (stage) stage.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function pad2(n){ return String(n).padStart(2, '0'); }
+function downloadIcs(e){
+  const d = new Date(e.date + 'T00:00:00');
+  if (isNaN(d.getTime())){ diaryMsg('التاريخ مش مفهوم.', 'err'); return; }
+  const stamp = new Date();
+  const dt = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  const now = stamp.getUTCFullYear() + pad2(stamp.getUTCMonth() + 1) + pad2(stamp.getUTCDate()) + 'T' + pad2(stamp.getUTCHours()) + pad2(stamp.getUTCMinutes()) + pad2(stamp.getUTCSeconds()) + 'Z';
+  const occ = occById(e.occ);
+  const title = 'تهنئة: ' + occ.label + ' — ' + e.name;
+  const url = 'https://alnhely55.github.io/tahnia/?occ=' + encodeURIComponent(e.occ);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tahnia//diary//AR', 'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    'UID:' + e.id + '@tahnia',
+    'DTSTAMP:' + now,
+    'DTSTART;VALUE=DATE:' + dt,
+    'SUMMARY:' + title,
+    'DESCRIPTION:اعمل التهنئة من هنا: ' + url,
+    'BEGIN:VALARM', 'TRIGGER:-P' + (e.days || 3) + 'D', 'ACTION:DISPLAY',
+    'DESCRIPTION:' + title, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'
+  ];
+  const blob = new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'تذكير-' + (e.name || 'مناسبة') + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  diaryMsg('اتنزل ملف التقويم — افتحه وهيضيف المناسبة وتذكير قبلها بـ' + arNum(e.days || 3) + ' أيام.', 'ok');
+}
+function checkDiaryBanner(){
+  const el = document.getElementById('diary-banner');
+  if (!el) return;
+  const soon = diary.filter(e => { const d = daysUntil(e.date); return d !== null && d >= 0 && d <= (e.days || 3); });
+  if (!soon.length){ el.classList.add('hidden'); return; }
+  soon.sort((a, b) => daysUntil(a.date) - daysUntil(b.date));
+  const e = soon[0];
+  const d = daysUntil(e.date);
+  const when = d === 0 ? 'النهاردة' : d === 1 ? 'بكرة' : d === 2 ? 'فاضل يومين' : 'فاضل ' + arNum(d) + ' أيام';
+  document.getElementById('diary-banner-text').textContent = when + ' على ' + occById(e.occ).label + ' — ' + e.name;
+  el.classList.remove('hidden');
+  const btn = document.getElementById('diary-banner-btn');
+  if (btn && !btn.dataset.wired){
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', () => loadDiaryEntry(e));
+  }
+}
+async function initDiary(){
+  const sel = document.getElementById('diary-occ');
+  if (sel && !sel.options.length){
+    OCCASIONS.forEach(o => {
+      const op = document.createElement('option');
+      op.value = o.id; op.textContent = o.label;
+      sel.appendChild(op);
+    });
+  }
+  diary = (await dbAll('diary')) || [];
+  renderDiary();
+  checkDiaryBanner();
+  const saveBtn = document.getElementById('diary-save');
+  if (saveBtn) saveBtn.addEventListener('click', saveDiaryEntry);
+  const dateEl = document.getElementById('diary-date');
+  if (dateEl && !dateEl.value){
+    const d = new Date(); d.setDate(d.getDate() + 30);
+    dateEl.value = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+}
 </script>
 </body>
 </html>
