@@ -178,6 +178,11 @@ body.lib-open{overflow:hidden}
     <div class="field">
       <input id="name" type="text" placeholder="مثال: محمد" autocomplete="off" maxlength="28">
       <p class="hint" id="name-hint" style="display:none"></p>
+      <div id="name-rec" style="display:none;margin-top:4px">
+        <button class="ghost" id="name-rec-btn" type="button">سجّل الاسم بصوتك</button>
+        <button class="ghost" id="name-rec-clear" type="button" style="display:none">امسح التسجيل</button>
+        <p class="hint" id="name-rec-hint"></p>
+      </div>
     </div>
     <div class="field">
       <p class="label">اسمك انت <span>(اختياري — يظهر "من فلان")</span></p>
@@ -2458,11 +2463,17 @@ async function updateNameHint(){
   if (!el) return;
   el.classList.remove('ok', 'err');
   const nm = String(state.name || '').trim();
-  if (!NAME_AUDIO || !nm){ el.style.display = 'none'; el.textContent = ''; return; }
+  if (!NAME_AUDIO || !nm){ el.style.display = 'none'; el.textContent = ''; const rb = document.getElementById('name-rec'); if (rb) rb.style.display = 'none'; return; }
   const seq = ++nameHintSeq;
   const ok = await nameClipExists(nm);
   if (seq !== nameHintSeq) return;
   el.style.display = 'block';
+  const recBox = document.getElementById('name-rec');
+  const recClear = document.getElementById('name-rec-clear');
+  const recorded = !!(nameRecClip && nameRecSlug === nameSlug(nm));
+  if (recClear) recClear.style.display = recorded ? 'inline-block' : 'none';
+  if (recBox) recBox.style.display = 'block';
+  if (recorded){ el.classList.add('ok'); el.textContent = 'الاسم هيتنطق بصوتك في الفيديو.'; return; }
   if (ok){ el.classList.add('ok'); el.textContent = 'الاسم هيتنطق في الفيديو.'; return; }
   el.classList.add('err');
   el.textContent = 'الاسم ده هيتكتب على الشاشة بس، مش هيتنطق. ';
@@ -2535,9 +2546,81 @@ async function loadVoice(){
 }
 
 let nameCache = {key: null, val: null};
+/* اسم متسجل بصوت صاحبه — بياخد أولوية على بنك الأصوات */
+let nameRecClip = null, nameRecSlug = null, nameRecorder = null, nameRecChunks = [], nameRecStream = null, nameRecTimer = null;
+
+function trimSilence(pcm, sampleRate){
+  const thr = 0.012;
+  let a = 0, b = pcm.length - 1;
+  while (a < pcm.length && Math.abs(pcm[a]) < thr) a++;
+  while (b > a && Math.abs(pcm[b]) < thr) b--;
+  a = Math.max(0, a - Math.round(0.04*sampleRate));
+  b = Math.min(pcm.length - 1, b + Math.round(0.08*sampleRate));
+  const out = pcm.slice(a, b + 1);
+  let peak = 0.0001;
+  for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const g = Math.min(4, 0.9/peak);
+  for (let i = 0; i < out.length; i++) out[i] *= g;
+  return out;
+}
+
+async function startNameRec(){
+  const hint = document.getElementById('name-rec-hint');
+  const btn = document.getElementById('name-rec-btn');
+  const nm = String(state.name || '').trim();
+  const say = (txt, kind) => { if (hint){ hint.textContent = txt; hint.className = 'hint' + (kind ? ' ' + kind : ''); } };
+  if (!nm){ say('اكتب الاسم الأول قبل التسجيل.', 'err'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+    say('المتصفح ده مش بيسجل صوت. جرّب كروم على أندرويد.', 'err'); return;
+  }
+  try {
+    say('المتصفح هيطلب إذن المايك — اضغط "سماح".');
+    nameRecStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:false, autoGainControl:true, channelCount:1}});
+    const type = ['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    nameRecorder = new MediaRecorder(nameRecStream, type ? {mimeType:type, audioBitsPerSecond:96000} : {audioBitsPerSecond:96000});
+    nameRecChunks = [];
+    nameRecorder.ondataavailable = e => { if (e.data && e.data.size) nameRecChunks.push(e.data); };
+    nameRecorder.onstop = async () => {
+      try { nameRecStream.getTracks().forEach(tr => tr.stop()); } catch(e){}
+      const blob = new Blob(nameRecChunks, {type: nameRecorder.mimeType || 'audio/webm'});
+      try {
+        const buf = await getAudioCtx().decodeAudioData(await blob.arrayBuffer());
+        let pcm = new Float32Array(buf.length);
+        pcm.set(buf.getChannelData(0));
+        pcm = trimSilence(pcm, buf.sampleRate);
+        if (pcm.length < buf.sampleRate * 0.25){ say('التسجيل قصير أوي — سجّل تاني وانت أقرب للمايك.', 'err'); return; }
+        nameRecClip = {pcm, sampleRate: buf.sampleRate, duration: pcm.length / buf.sampleRate};
+        nameRecSlug = nameSlug(state.name);
+        nameCache = {key: nameRecSlug, val: nameRecClip};
+        say('اتسجل صوتك (' + arNum(Math.round(nameRecClip.duration*10)/10) + ' ثانية) — هنستخدمه بدل المقطع الجاهز.', 'ok');
+        if (!state.voice){ state.voice = true; savePrefs(); renderChips(); }
+        updateNameHint(); invalidate();
+        ensureMix().then(refreshPreview);
+      } catch(e){ say('مش قادر أقرا التسجيل. جرّب تاني.', 'err'); }
+    };
+    if (btn) btn.textContent = 'بنسجل…';
+    nameRecorder.start(150);
+    say('بنسجل… قول الاسم بس.', 'live');
+    nameRecTimer = setTimeout(() => { try { nameRecorder.stop(); } catch(e){} if (btn) btn.textContent = 'سجّل الاسم بصوتك'; }, 2600);
+  } catch (e){
+    const denied = (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'));
+    say(denied ? 'المتصفح رفض إذن المايك. من أيقونة القفل جنب العنوان اسمح بالميكروفون وجرّب تاني.'
+               : 'مش قادر أفتح المايك. جرّب تاني.', 'err');
+  }
+}
+
+function clearNameRec(){
+  nameRecClip = null; nameRecSlug = null; nameCache = {key: null, val: null};
+  const hint = document.getElementById('name-rec-hint');
+  if (hint){ hint.textContent = ''; hint.className = 'hint'; }
+  updateNameHint(); invalidate(); ensureMix().then(refreshPreview);
+}
+
 async function loadNameClip(){
+  const slug0 = nameSlug(state.name);
+  if (nameRecClip && slug0 && nameRecSlug === slug0) return nameRecClip;
   if (!NAME_AUDIO || !voiceOn()) return null;
-  const slug = nameSlug(state.name);
+  const slug = slug0;
   if (!slug) return null;
   if (nameCache.key === slug) return nameCache.val;
   const raw = String(state.name || '').trim();
@@ -3656,6 +3739,10 @@ function renderChips(){
   if (shName) shName.addEventListener('input', drawSheetCard);
   const gAll = document.querySelector('[data-gallery="all"]');
   if (gAll) gAll.onclick = () => { galleryAll = !galleryAll; renderGallery(); };
+  const nrb = document.getElementById('name-rec-btn');
+  if (nrb) nrb.onclick = () => startNameRec();
+  const nrc = document.getElementById('name-rec-clear');
+  if (nrc) nrc.onclick = () => clearNameRec();
   const ownBtn = document.querySelector('[data-own]');
   if (ownBtn) ownBtn.classList.toggle('on', !!state.ownMode);
 
