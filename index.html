@@ -2470,7 +2470,13 @@ const CARD_PHOTOS = {
   engagement: {file:'img/floral2.jpg',   p2:'rose'},
   valentine:  {file:'img/roses-dried.jpg', p2:'rose'},
   newborn:    {file:'img/linen-soft.jpg', p2:'linen'},
-  mother:     {file:'img/floral1.jpg',   p2:'blossom'}
+  mother:     {file:'img/floral1.jpg',   p2:'blossom'},
+  birthday:   {file:'img/birthday.jpg',  p2:'blossom'},
+  ramadan:    {file:'img/ramadan.jpg',   p2:'gold'},
+  wedding:    {file:'img/wedding.jpg',   p2:'linen'},
+  job:        {file:'img/job.jpg',       p2:'gold'},
+  thanks:     {file:'img/thanks.jpg',    p2:'linen'},
+  condolence: {file:'img/condolence.jpg', p2:'linen'}
 };
 const cardPhoto = {};
 Object.keys(CARD_PHOTOS).forEach(occ => {
@@ -4427,7 +4433,7 @@ function fitBlock(ctx, text, maxW, maxH, startFs, weight){
 function drawCardTo(ctx, W, H, design, textObj, name){
   if (design && design.kind === 'photo' && cardPhoto[design.occ]){
     const o = occById(design.occ);
-    const body = (textObj && textObj.text) || o.dua || '';
+    const body = ((textObj && textObj.text) || o.dua || '').replace(/\{name\}/g, String(name || '').trim() || 'صاحبي');
     const nm = String(name || '').trim();
     photoCard2(ctx, W, H, {palette: design.cardPalette || 'rose', word: o.label,
       lines: photoCardLines(ctx, W, body, 3), name: nm || 'اسمك هنا'}, cardPhoto[design.occ]);
@@ -4435,7 +4441,7 @@ function drawCardTo(ctx, W, H, design, textObj, name){
   }
   const th = themeOfFrom(design);
   const u = W / 1080;
-  const text = (textObj && textObj.text) || '';
+  const text = ((textObj && textObj.text) || '').replace(/\{name\}/g, String(name || '').trim() || 'صاحبي');
   const tone = (textObj && textObj.tone) || '';
   paintBackground(ctx, W, H, th);
   ctx.save();
