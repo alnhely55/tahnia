@@ -156,6 +156,10 @@ body.lib-open{overflow:hidden}
 .linkbtn{background:none;border:0;padding:0 2px;font:inherit;font-size:11.5px;color:var(--gold);text-decoration:underline;cursor:pointer}
 #name-hint{line-height:1.8}
 
+.famrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.famrow input{min-width:0}
+.famrow .hint{grid-column:1 / -1;margin:0}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -259,6 +263,11 @@ if ('serviceWorker' in navigator){
       </div>
       <p class="hint" id="rec-time"></p>
       <p class="hint mic" id="mic-msg"></p>
+    </div>
+    <div id="fam-wrap" style="margin-top:18px;border-top:1px solid rgba(251,246,234,.10);padding-top:14px">
+      <p class="label">تهنئة العيلة <span>(لحد ٣ أصوات من ناس مختلفة — اختياري)</span></p>
+      <div id="fam-slots"></div>
+      <p class="hint" id="fam-msg"></p>
     </div>
   </div>
 
@@ -2428,7 +2437,7 @@ const FPS = 25;
 
 /* ============ حالة ============ */
 const state = {occ:'newborn', name:'', sender:'', theme:'newborn-night-arabesque-frame', format:'story',
-  textId:null, ownMode:false, ownText:'', music:true, voice:false, rec:null, photo:null, musicId:null};
+  textId:null, ownMode:false, ownText:'', music:true, voice:false, rec:null, photo:null, musicId:null, fam:[null,null,null]};
 let lastFilled = null;
 try {
   const saved = JSON.parse(localStorage.getItem('tahnia_prefs') || '{}');
@@ -2684,7 +2693,7 @@ async function loadBg(id){
 }
 
 /* ============ التوقيت ============ */
-function buildTL(audioDur, voiceDur, nameDur){
+function buildTL(audioDur, voiceDur, nameDur, fam){
   const segs = {}; let t = 0;
   const nameStart = 0.5;
   const mk = (name, dur) => {
@@ -2696,23 +2705,29 @@ function buildTL(audioDur, voiceDur, nameDur){
   const len = txt.length;
   const midSeg = mk('text', 3.6 + Math.min(6, Math.max(0, len - 60) / 40 * 0.55));
   const voiceStart = midSeg.b;
+  const famSegs = (fam || []).filter(f => f && f.duration).slice(0, 3).map((f, i) => {
+    const dur = Math.max(3.0, Math.min(MAX_FAM, f.duration) + 1.7);
+    const seg = mk('fam' + i, dur);
+    return {a: seg.a, b: seg.b, c: seg.c, d: seg.d, label: (f.label || '').trim(), dur: f.duration};
+  });
   const closeSeg = mk('close', 2.6);
   const endSeg = mk('end', 2.9);
+  const voiceLimit = famSegs.length ? famSegs[0].a : closeSeg.a;
   const need = voiceStart + (voiceDur || 0) + 1.3;
-  if (need > closeSeg.d){
-    const extra = need - closeSeg.d;
+  if (need > voiceLimit){
+    const extra = need - voiceLimit;
     midSeg.c += extra; midSeg.d += extra;
-    for (const sg of [closeSeg, endSeg]){ sg.a += extra; sg.b += extra; sg.c += extra; sg.d += extra; }
+    for (const sg of [...famSegs, closeSeg, endSeg]){ sg.a += extra; sg.b += extra; sg.c += extra; sg.d += extra; }
     t += extra;
   }
   return {segs, total: t, voiceStart, bgStart: segs.title.a, dur: voiceDur || 0,
-          nameStart, nameDur: nameDur || 0, hasName: !!nameDur};
+          nameStart, nameDur: nameDur || 0, hasName: !!nameDur, fam: famSegs};
 }
 let TL = buildTL(5, 0);
 let mixCache = null;
 const invalidate = () => { mixCache = null; };
 
-function buildMix(total, voice, bg, nameClip){
+function buildMix(total, voice, bg, nameClip, fam){
   const sr = (voice && voice.sampleRate) || (bg && bg.sampleRate) || 44100;
   const n = Math.round(total * sr);
   const out = new Float32Array(n);
@@ -2732,6 +2747,14 @@ function buildMix(total, voice, bg, nameClip){
     place(nameClip.pcm, TL.nameStart, () => gName);
   }
   if (voice) place(voice.pcm, TL.voiceStart, () => gVoice);
+  if (fam && fam.length && TL.fam){
+    TL.fam.forEach((seg, i) => {
+      const clip = fam[i];
+      if (!clip || !clip.pcm) return;
+      const g = Math.min(6, 0.92 / Math.max(0.02, peakOf(clip.pcm)));
+      place(clip.pcm, seg.b, () => g);
+    });
+  }
   if (bg){
     const off = Math.round(TL.bgStart * sr);
     let k = 0;
@@ -2755,10 +2778,10 @@ async function ensureMix(){
   if (mixCache) return mixCache;
   const voice = voiceOn() ? await loadVoice() : null;
   const nameClip = voiceOn() ? await loadNameClip() : null;
-  TL = buildTL(0, voice ? voice.duration : 0, nameClip ? nameClip.duration : 0);
+  TL = buildTL(0, voice ? voice.duration : 0, nameClip ? nameClip.duration : 0, famClips());
   const bgRaw = musicOn() ? await loadBg(bgTrack()) : null;
   const bg = bgRaw ? {pcm:bgRaw.pcm, sampleRate:bgRaw.sampleRate, gain: voice ? bgRaw.gain : bgRaw.gainLoud} : null;
-  mixCache = buildMix(TL.total, voice, bg, nameClip);
+  mixCache = buildMix(TL.total, voice, bg, nameClip, famClips());
   updateMeta();
   updateVoiceHint();
   return mixCache;
@@ -3245,6 +3268,66 @@ function drawQR(ctx, cx, cy, size, dark, light){
   return true;
 }
 
+/* كارت صوت العيلة: من فلان */
+function drawFamCard(ctx, a, CW, CH, th, isSquare, label, t){
+  const S = CW / 1080;
+  const A = v => a * v;
+  ctx.save();
+  ctx.globalAlpha = A(1);
+  ctx.fillStyle = 'rgba(6,10,16,0.90)';
+  ctx.fillRect(0, 0, CW, CH);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = A(0.45);
+  roundedGlow(ctx, CW * 0.5, CH * 0.42, CW * 0.85, th.glow[1]);
+  ctx.restore();
+
+  const cx = CW / 2;
+  const nm = (label || '').trim();
+  const who = nm || 'العيلة';
+
+  ctx.save();
+  ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  // موجات صوت متحركة
+  const bars = 7;
+  const bw = 9 * S, gap = 13 * S;
+  const totalW = bars * bw + (bars - 1) * gap;
+  const baseY = CH * (isSquare ? 0.30 : 0.335);
+  ctx.globalAlpha = A(0.9);
+  ctx.fillStyle = th.accent;
+  for (let i = 0; i < bars; i++){
+    const ph = t * 6 + i * 0.7;
+    const h = (0.28 + 0.72 * Math.abs(Math.sin(ph))) * 64 * S;
+    const x = cx - totalW / 2 + i * (bw + gap);
+    const r = bw / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - h / 2 + r);
+    ctx.arcTo(x, baseY - h / 2, x + bw, baseY - h / 2, r);
+    ctx.arcTo(x + bw, baseY - h / 2, x + bw, baseY + h / 2, r);
+    ctx.arcTo(x + bw, baseY + h / 2, x, baseY + h / 2, r);
+    ctx.arcTo(x, baseY + h / 2, x, baseY - h / 2, r);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // الكلام
+  const fs = Math.round((isSquare ? 64 : 82) * S);
+  ctx.font = '900 ' + fs + 'px Cairo, sans-serif';
+  const lines = wrap(ctx, 'من ' + who, CW * 0.84);
+  const headY = CH * (isSquare ? 0.46 : 0.475);
+  const lh = fs * 1.25;
+  ctx.save();
+  ctx.globalAlpha = A(1);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20 * S;
+  drawText(ctx, lines, cx, headY, '900 ' + fs + ' px Cairo, sans-serif'.replace(' px', 'px'), th.text, lh, A(1), 0);
+  ctx.restore();
+
+  ctx.globalAlpha = A(0.8);
+  ctx.fillStyle = th.accent;
+  ctx.font = '700 ' + Math.round((isSquare ? 30 : 34) * S) + 'px Cairo, sans-serif';
+  ctx.fillText('بصوت ' + who, cx, headY + (lines.length - 1) * lh + lh * 0.95);
+  ctx.restore();
+}
+
 /* إطار النهاية: دعوة لعمل تهنئة + لينك/كود */
 function drawEndCard(ctx, a, CW, CH, th, isSquare){
   const S = CW / 1080;
@@ -3411,6 +3494,14 @@ function drawScene(ctx, t, W, H, d, th, tl){
     }
   }
 
+  /* 4ب: أصوات العيلة */
+  if (tl.fam && tl.fam.length){
+    for (const f of tl.fam){
+      const af = segA(t, f);
+      if (af > 0) drawFamCard(ctx, af, CW, CH, th, isSquare, f.label, t - f.a);
+    }
+  }
+
   /* 5: إطار النهاية */
   const a5 = segA(t, S2.end);
   if (a5 > 0) drawEndCard(ctx, a5, CW, CH, th, isSquare);
@@ -3436,6 +3527,124 @@ function drawScene(ctx, t, W, H, d, th, tl){
   ctx.arc(wx + 8 * (CW / 1080), wy, 5 * (CW / 1080), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+
+/* ============ تهنئة العيلة: لحد 3 أصوات ============ */
+const MAX_FAM = 12;
+function famClips(){ return (state.fam || []).filter(f => f && f.pcm); }
+let famRec = null, famChunks = [], famIdx = -1, famTimer = null, famStart = 0;
+const famLabels = ['', '', ''];
+
+function famSlotLabel(i){
+  const el = document.getElementById('fam-name-' + i);
+  if (el) famLabels[i] = (el.value || '').trim();
+  return famLabels[i];
+}
+
+function renderFam(){
+  const box = document.getElementById('fam-slots');
+  if (!box) return;
+  const names = ['الأول', 'التاني', 'التالت'];
+  box.innerHTML = '';
+  for (let i = 0; i < 3; i++){
+    const clip = state.fam[i];
+    const row = document.createElement('div');
+    row.className = 'famrow';
+    row.innerHTML = '<input id="fam-name-' + i + '" type="text" maxlength="18" placeholder="اسم صاحب الصوت ' + names[i] + ' (مثال: ماما)">'
+      + '<button class="ghost" id="fam-rec-' + i + '" type="button">' + (clip ? 'سجّل تاني' : 'سجّل') + '</button>'
+      + '<button class="ghost' + (clip ? '' : ' hidden') + '" id="fam-clear-' + i + '" type="button">امسح</button>'
+      + '<span class="hint" id="fam-time-' + i + '">' + (clip ? arNum(Math.round(clip.duration)) + ' ث' : '') + '</span>';
+    box.appendChild(row);
+    const inp = row.querySelector('#fam-name-' + i);
+    if (clip && clip.label && !famLabels[i]) famLabels[i] = clip.label;
+    inp.value = famLabels[i] || '';
+    inp.addEventListener('input', () => {
+      famLabels[i] = inp.value.trim();
+      if (state.fam[i]) state.fam[i].label = famLabels[i];
+    });
+    row.querySelector('#fam-rec-' + i).addEventListener('click', () => toggleFamRec(i));
+    row.querySelector('#fam-clear-' + i).addEventListener('click', () => clearFam(i));
+  }
+}
+
+function famMsg(txt, kind){
+  const el = document.getElementById('fam-msg');
+  if (!el) return;
+  el.textContent = txt || '';
+  el.className = 'hint mic' + (kind ? ' ' + kind : '');
+}
+
+async function toggleFamRec(i){
+  if (famRec && famIdx === i) { stopFamRec(); return; }
+  if (famRec) stopFamRec();
+  famMsg('');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    famMsg('المتصفح ده مش بيدعم التسجيل. جرّب كروم على أندرويد.', 'err');
+    return;
+  }
+  try {
+    famMsg('المتصفح هيطلب إذن المايك — اضغط "سماح".', '');
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:false, autoGainControl:true, channelCount:1}});
+    const type = ['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    famRec = new MediaRecorder(stream, type ? {mimeType:type, audioBitsPerSecond:128000} : {audioBitsPerSecond:128000});
+    famChunks = []; famIdx = i;
+    famRec.ondataavailable = e => { if (e.data && e.data.size) famChunks.push(e.data); };
+    const rec = famRec;
+    famRec.onstop = async () => {
+      stream.getTracks().forEach(tr => tr.stop());
+      const blob = new Blob(famChunks, {type: rec.mimeType || 'audio/webm'});
+      const idx = famIdx; famIdx = -1; famRec = null;
+      try {
+        const buf = await getAudioCtx().decodeAudioData(await blob.arrayBuffer());
+        const pcm = new Float32Array(buf.length);
+        pcm.set(buf.getChannelData(0));
+        const dur = buf.length / buf.sampleRate;
+        if (dur < 0.6){ famMsg('التسجيل قصير أوي — جرّب تاني.', 'err'); }
+        else {
+          state.fam[idx] = {label: famLabels[idx] || famSlotLabel(idx), pcm, sampleRate: buf.sampleRate, duration: dur};
+          famMsg('اتسجل صوت رقم ' + arNum(idx + 1) + ' (' + arNum(Math.round(dur)) + ' ثانية).', 'ok');
+        }
+      } catch(e){ famMsg('مش قادر أقرا التسجيل. جرّب تاني.', 'err'); }
+      document.body.classList.remove('recording');
+      renderFam(); updateVoiceUI(); invalidate();
+      ensureMix().then(refreshPreview);
+    };
+    famRec.start(200);
+    famStart = performance.now();
+    document.body.classList.add('recording');
+    famMsg('بنسجل صوت رقم ' + arNum(i + 1) + '… اضغط "وقّف" لما تخلص.', 'live');
+    const tick = () => {
+      const sec = (performance.now() - famStart) / 1000;
+      const el = document.getElementById('fam-time-' + i);
+      if (el) el.textContent = arNum(Math.round(sec)) + ' / ' + arNum(MAX_FAM) + ' ث';
+      if (sec >= MAX_FAM){ stopFamRec(); return; }
+      famTimer = setTimeout(tick, 200);
+    };
+    tick();
+    renderFam();
+    const btn = document.getElementById('fam-rec-' + i);
+    if (btn) btn.textContent = 'وقّف';
+  } catch (e){
+    const denied = (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'));
+    famMsg(denied ? 'المتصفح رفض إذن المايك. اسمح بالميكروفون من أيقونة القفل وجرّب تاني.' : 'مش قادر أفتح المايك. جرّب تاني.', 'err');
+    document.body.classList.remove('recording');
+  }
+}
+
+function stopFamRec(){
+  clearTimeout(famTimer);
+  if (famRec && famRec.state !== 'inactive') famRec.stop();
+  const btn = document.getElementById('fam-rec-' + (famIdx >= 0 ? famIdx : 0));
+  if (btn) btn.textContent = 'سجّل تاني';
+}
+
+function clearFam(i){
+  state.fam[i] = null;
+  famMsg('');
+  renderFam(); updateVoiceUI(); invalidate();
+  ensureMix().then(refreshPreview);
 }
 
 /* ============ المعاينة ============ */
@@ -4333,6 +4542,7 @@ function initUI(){
   document.getElementById('poster').onclick = downloadPoster;
   sizePreview();
   updateVoiceUI();
+renderFam();
   refreshPreview();
   setAudioLoading(true);
   ensureMix().then(() => { setAudioLoading(false); refreshPreview(); });
