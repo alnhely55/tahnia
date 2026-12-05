@@ -300,12 +300,6 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
   "ayah": 183,
   "ayah_end": 183
  },
- "eid": {
-  "text": "قُلْ بِفَضْلِ ٱللَّهِ وَبِرَحْمَتِهِۦ فَبِذَٰلِكَ فَلْيَفْرَحُوا۟ هُوَ خَيْرٌۭ مِّمَّا يَجْمَعُونَ",
-  "surah": "سُورَةُ يُونُسَ",
-  "ayah": 58,
-  "ayah_end": 58
- },
  "travel": {
   "text": "لِتَسْتَوُۥا۟ عَلَىٰ ظُهُورِهِۦ ثُمَّ تَذْكُرُوا۟ نِعْمَةَ رَبِّكُمْ إِذَا ٱسْتَوَيْتُمْ عَلَيْهِ وَتَقُولُوا۟ سُبْحَٰنَ ٱلَّذِى سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُۥ مُقْرِنِينَ",
   "surah": "سُورَةُ الزُّخۡرُفِ",
@@ -335,6 +329,18 @@ body.recording #rec-btn{background:rgba(255,90,70,.18);border-color:#FF6B5A;colo
   "surah": "سُورَةُ الإِسۡرَاءِ",
   "ayah": 24,
   "ayah_end": 24
+ },
+ "fitr": {
+  "text": "قُلْ بِفَضْلِ ٱللَّهِ وَبِرَحْمَتِهِۦ فَبِذَٰلِكَ فَلْيَفْرَحُوا۟ هُوَ خَيْرٌۭ مِّمَّا يَجْمَعُونَ",
+  "surah": "سُورَةُ يُونُسَ",
+  "ayah": 58,
+  "ayah_end": 58
+ },
+ "adha": {
+  "text": "فَصَلِّ لِرَبِّكَ وَٱنْحَرْ",
+  "surah": "سُورَةُ الكَوۡثَرِ",
+  "ayah": 2,
+  "ayah_end": 2
  }
 };</script>
 <script>"use strict";
@@ -2265,8 +2271,10 @@ const OCCASIONS = [
    dua:'أسأل الله العظيم رب العرش العظيم أن يشفيك، شفاءً لا يغادر سقمًا'},
   {id:'ramadan',    label:'رمضان',        kicker:'بمناسبة رمضان',           head:'رمضان كريم يا {name}',
    dua:'اللهم بلّغنا رمضان، وأعنّا على صيامه وقيامه'},
-  {id:'eid',        label:'عيد',          kicker:'بمناسبة العيد',           head:'كل سنة وأنت طيب يا {name}',
-   dua:'تقبّل الله منا ومنك، وأعاده عليك باليمن والبركة'},
+  {id:'fitr',       label:'عيد الفطر',    kicker:'بمناسبة عيد الفطر',       head:'كل سنة وأنت طيب يا {name}',
+   dua:'تقبّل الله منا ومنك يا {name}، وعيد فطر مبارك عليك وعلى أهلك'},
+  {id:'adha',       label:'عيد الأضحى',   kicker:'بمناسبة عيد الأضحى',      head:'كل سنة وأنت طيب يا {name}',
+   dua:'تقبّل الله منا ومنك يا {name}، وكل عام وأنت بخير'},
   {id:'travel',     label:'سفر',          kicker:'دعاء السفر',              head:'سفر سعيد يا {name}',
    dua:'اللهم احفظ {name} في سفره، وردّه سالمًا لأهله'},
   {id:'job',        label:'شغل جديد',     kicker:'بمناسبة الشغل الجديد',    head:'مبروك يا {name}',
@@ -2340,11 +2348,17 @@ const TEXTS = {
     poetic:'يا {name}، رمضان جالك زي ضيف غالي… افتحله قلبك، ربنا يبلغك ليلته ويرزقك رضاه',
     family:'رمضان كريم يا {name}، ربنا يتقبل صيامك وقيامك ويجمعنا على الخير'
   },
-  eid: {
-    warm:'كل سنة وأنت طيب يا {name}، عيد سعيد عليك وعلى اللي بتحبهم',
-    short:'عيد مبارك يا {name} — كل سنة وأنت بخير',
-    poetic:'يا {name}، حلاوة العيد إنك موجود… ربنا يعيده عليك سنين وأنت بخير',
-    family:'كل سنة وأنت طيب يا {name}، ربنا يجمعنا على خير وعافية'
+  fitr: {
+    warm:'عيد فطر مبارك يا {name}، ربنا يتقبل صيامك وقيامك ويجعله عيد خير عليك',
+    short:'عيد فطر مبارك يا {name} — كل سنة وأنت طيب',
+    poetic:'يا {name}، خلص الشهر ورجع العيد… ربنا يتقبلك ويكتبلك الفرح',
+    family:'عيد فطر مبارك يا {name}، ربنا يجمعنا على خير وسنة حلوة'
+  },
+  adha: {
+    warm:'عيد أضحى مبارك يا {name}، ربنا يتقبل منك ويبارك في أهلك',
+    short:'عيد أضحى مبارك يا {name} — كل سنة وأنت طيب',
+    poetic:'يا {name}، العيد ده فرحة القربة والضحیة… ربنا يتقبل منك أحسن ما قدمت',
+    family:'عيد أضحى مبارك يا {name}، ربنا يتقبل ضحيتك ويسعد بيتك'
   },
   travel: {
     warm:'سفر سعيد يا {name}، ربنا يحفظك في حلك وترحالك ويرجعك لأهلك بالسلامة',
@@ -2375,7 +2389,7 @@ const TEXTS = {
 const RECITER = 'MaherAlMuaiqly128kbps';
 const AUDIO_FILES = {
   newborn:['037100'], success:['094005','094006'], graduation:['020114'],
-  wedding:['030021'], healing:['026080'], ramadan:['002183'], eid:['010058'],
+  wedding:['030021'], healing:['026080'], ramadan:['002183'], fitr:['010058'], adha:['108002'],
   travel:['043013'], job:['014007'], umrah:['022027'], thanks:['002152'],
   mother:['017024']
 };
@@ -2659,7 +2673,7 @@ function drawOrnament(ctx, cx, cy, s, alpha, color){
 const DECOR = {
   newborn:'bubbles', birthday:'balloons', success:'confetti', graduation:'confetti',
   wedding:'petals', valentine:'hearts', mother:'flowers', healing:'rays',
-  ramadan:'lanterns', eid:'eid', travel:'planes', job:'sparks', umrah:'orbit', thanks:'sparks'
+  ramadan:'lanterns', fitr:'fitr', adha:'adha', travel:'planes', job:'sparks', umrah:'orbit', thanks:'sparks'
 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const decorCache = {};
@@ -2677,7 +2691,8 @@ function decoParts(kind){
     lanterns:{n:7,  sp:[0,0], s:[.7,1.15]},
     eid:     {n:18, sp:[0,0], s:[.4,1]},
     rays:    {n:6,  sp:[0,0], s:[.6,1]},
-    orbit:   {n:14, sp:[0,0], s:[.5,1]}
+    orbit:   {n:14, sp:[0,0], s:[.5,1]},
+    sheep:   {n:6,  sp:[0,0], s:[.8,1.2]}
   }[kind] || {n:0, sp:[0,0], s:[.5,1]};
   const arr = Array.from({length:cfg.n}, (_, i) => ({
     x: rnd(.03,.97), y: rnd(0,1), sp: rnd(cfg.sp[0], cfg.sp[1]), s: rnd(cfg.s[0], cfg.s[1]),
@@ -2705,6 +2720,13 @@ function crescentSprite(color, r){
 function drawDecor(ctx, t, CW, CH, occId, th){
   const kind = DECOR[occId];
   if (!kind) return;
+  const set = kind === 'fitr' ? ['lanterns', 'eid', 'confetti']
+    : kind === 'adha' ? ['eid', 'sheep', 'confetti']
+    : [kind];
+  for (const k of set) drawDecorKind(ctx, t, CW, CH, k, th);
+}
+
+function drawDecorKind(ctx, t, CW, CH, kind, th){
   const P = decoParts(kind), u = CW / 1080;
   const band = ny => ny < 0.185 ? 1 : ny < 0.255 ? 1 - (ny - 0.185) / 0.07
     : ny < 0.755 ? 0 : ny < 0.825 ? (ny - 0.755) / 0.07 : 1;
@@ -2794,6 +2816,23 @@ function drawDecor(ctx, t, CW, CH, occId, th){
       ctx.globalAlpha = 0.32; ctx.fillStyle = 'rgba(255,236,180,0.95)';
       ctx.beginPath(); ctx.ellipse(0, 0, w * 0.26, h * 0.3, 0, 0, 6.2832); ctx.fill();
       ctx.restore();
+    } else if (kind === 'sheep'){
+      const ny = 0.035 + p.y * 0.15;
+      const x = (p.x * 0.9 + 0.05 + 0.012 * Math.sin(t * 0.5 + p.ph)) * CW;
+      const y = ny * CH, sz = 15 * p.s * u;
+      ctx.globalAlpha = 0.34; ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.arc(x - sz * 0.5, y, sz * 0.62, 0, 6.2832);
+      ctx.arc(x + sz * 0.08, y - sz * 0.12, sz * 0.7, 0, 6.2832);
+      ctx.arc(x + sz * 0.62, y, sz * 0.55, 0, 6.2832);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(30,34,40,0.55)';
+      ctx.beginPath(); ctx.ellipse(x - sz * 1.02, y - sz * 0.12, sz * 0.3, sz * 0.25, -0.25, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,34,40,0.45)'; ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.moveTo(x - sz * 0.42, y + sz * 0.5); ctx.lineTo(x - sz * 0.42, y + sz * 1.0);
+      ctx.moveTo(x + sz * 0.34, y + sz * 0.5); ctx.lineTo(x + sz * 0.34, y + sz * 1.0);
+      ctx.stroke();
     } else if (kind === 'eid'){
       const ny = 0.02 + p.y * 0.19;
       const a = (0.25 + 0.75 * Math.abs(Math.sin(t * 1.1 + p.ph))) * band(ny);
