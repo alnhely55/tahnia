@@ -2401,6 +2401,11 @@ try {
   const saved = JSON.parse(localStorage.getItem('tahnia_prefs') || '{}');
   ['occ','theme','format','music','voice','musicId'].forEach(k => { if (typeof saved[k] !== 'undefined') state[k] = saved[k]; });
 } catch(e) {}
+/* ?occ=<id> من صفحات المناسبات: يفتح الموقع والمناسبة مختارة */
+try {
+  const q = new URLSearchParams(location.search).get('occ');
+  if (q && OCCASIONS.some(o => o.id === q)){ state.occ = q; state.textId = null; }
+} catch(e) {}
 const savePrefs = () => { try { localStorage.setItem('tahnia_prefs', JSON.stringify({
   occ:state.occ, theme:state.theme, format:state.format, music:state.music, voice:state.voice, musicId:state.musicId})); } catch(e) {} };
 

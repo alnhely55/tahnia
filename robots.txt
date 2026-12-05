@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alnhely55.github.io/tahnia/sitemap.xml
