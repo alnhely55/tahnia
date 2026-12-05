@@ -2444,6 +2444,7 @@ async function ensureMix(){
   const bg = bgRaw ? {pcm:bgRaw.pcm, sampleRate:bgRaw.sampleRate, gain: voice ? bgRaw.gain : bgRaw.gainLoud} : null;
   mixCache = buildMix(TL.total, voice, bg, nameClip);
   updateMeta();
+  updateVoiceHint();
   return mixCache;
 }
 
@@ -3418,18 +3419,23 @@ function renderChips(){
   const vWrap = document.getElementById('voice-wrap');
   if (vWrap) vWrap.classList.toggle('hidden', !voiceOn());
 
-  const vh = document.getElementById('voice-hint');
-  if (vh){
-    const t = currentText();
-    if (!voiceOn()) vh.textContent = musicOn()
-      ? 'الفيديو من غير كلام متسجل — الموسيقى بس.'
-      : 'الفيديو من غير صوت خالص.';
-    else if (state.rec) vh.textContent = 'هيتشغل تسجيلك انت.';
-    else if (hasAudio(t)) vh.textContent = 'الصوت الجاهز للكلام ده هو اللي هيتشغل.';
-    else if (!AUDIO_READY) vh.textContent = 'الصوت الجاهز لسه بيتجهز — سجّل صوتك انت من تحت دلوقتي.';
-    else vh.textContent = 'النص ده لسه من غير صوت جاهز — سجّل صوتك انت من تحت.';
-  }
+  updateVoiceHint();
   renderTextChips();
+}
+
+function updateVoiceHint(){
+  const vh = document.getElementById('voice-hint');
+  if (!vh) return;
+  const t = currentText();
+  if (!voiceOn()){ vh.textContent = musicOn() ? 'الفيديو من غير كلام متسجل — الموسيقى بس.' : 'الفيديو من غير صوت خالص.'; return; }
+  if (state.rec){ vh.textContent = 'هيتشغل تسجيلك انت.'; return; }
+  if (!AUDIO_READY){ vh.textContent = 'الصوت الجاهز لسه بيتجهز — سجّل صوتك انت من تحت دلوقتي.'; return; }
+  if (!hasAudio(t)){ vh.textContent = 'النص ده لسه من غير صوت جاهز — سجّل صوتك انت من تحت.'; return; }
+  if (voiceCache.has(t.id) && !voiceCache.get(t.id)){
+    vh.textContent = 'صوت النص ده لسه مش مرفوع — سجّل صوتك انت من تحت، أو اختار نص تاني.';
+    return;
+  }
+  vh.textContent = 'الصوت الجاهز للكلام ده هو اللي هيتشغل.';
 }
 
 let galleryAll = false;
