@@ -4705,7 +4705,11 @@ async function restoreRecordings(){
   }
   renderFam();
   const anyFam = state.fam.some(Boolean);
-  if (anyFam){ famMsg('أصوات العيلة المحفوظة رجعت زي ما هي.', 'ok'); invalidate(); }
+  if (anyFam){
+    famMsg('أصوات العيلة المحفوظة رجعت زي ما هي.', 'ok');
+    invalidate();
+    ensureMix().then(() => refreshPreview());
+  }
 }
 
 /* ---- المفكرة ---- */
