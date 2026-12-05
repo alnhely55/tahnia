@@ -2917,6 +2917,30 @@ function drawFlourish(ctx, cx, y, w, alpha, color){
   ctx.restore();
 }
 
+function ayahLayout(ctx, text, base, maxW, maxLines){
+  const words = String(text).split(/\s+/).filter(Boolean);
+  if (words.length) words[0] = '﴿ ' + words[0];
+  if (words.length) words[words.length - 1] = words[words.length - 1] + ' ﴾';
+  let last = null;
+  for (const f of [1, 0.92, 0.86, 0.8, 0.74, 0.68, 0.62, 0.56, 0.5, 0.44]){
+    const fs = Math.round(base * f);
+    ctx.font = '400 ' + fs + 'px Amiri, serif';
+    const gap = Math.round(fs * 0.26);
+    const widths = words.map(w => ctx.measureText(w).width);
+    const lines = []; let cur = [], w = 0;
+    for (let i = 0; i < words.length; i++){
+      const add = (cur.length ? gap : 0) + widths[i];
+      if (cur.length && w + add > maxW){
+        lines.push({words: cur, width: w}); cur = [words[i]]; w = widths[i];
+      } else { cur.push(words[i]); w += add; }
+    }
+    if (cur.length) lines.push({words: cur, width: w});
+    last = {fs, gap, lines};
+    if (lines.length <= maxLines) return last;
+  }
+  return last;
+}
+
 function drawText(ctx, lines, cx, y, font, color, lh, alpha, dy){
   if (alpha <= 0) return;
   ctx.save();
@@ -2993,26 +3017,30 @@ function drawScene(ctx, t, W, H, d, th, tl){
     if (!d.photo) drawFlourish(ctx, cx, CH * (isSquare ? 0.72 : 0.74), CW * 0.34, a1 * 0.30, th.accent);
   }
 
-  /* 2: الآية */
+  /* 2: الآية — سطر بكلمة بكلمة بمسافات متساوية */
   const a2 = segA(t, S2.ayah);
   if (a2 > 0){
     const dy = (1 - a2) * 40;
     const base = (isSquare ? 60 : 76) * (CW / 1080);
-    let fs = Math.round(base), lines = [];
-    for (const f of [1, 0.88, 0.78, 0.7]){
-      fs = Math.round(base * f);
-      ctx.font = '400 ' + fs + 'px Amiri, serif';
-      lines = wrap(ctx, d.ayah, CW * 0.82);
-      if (lines.length <= 3) break;
-    }
-    const lh = fs * 1.9;
+    const lay = ayahLayout(ctx, d.ayah, base, CW * 0.86, isSquare ? 4 : 4);
+    const fs = lay.fs, gap = lay.gap, lh = fs * 1.9;
     const centerY = CH * (isSquare ? 0.46 : 0.44) + dy;
-    const blockH = (lines.length - 1) * lh;
+    const blockH = (lay.lines.length - 1) * lh;
     const firstY = centerY - blockH / 2;
-    const shown = lines.map((ln, i) => (i === 0 ? '﴿ ' + ln : ln) + (i === lines.length - 1 ? ' ﴾' : ''));
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20 * (CW / 1080);
-    drawText(ctx, shown, cx, firstY, '400 ' + fs + 'px Amiri, serif', th.text, lh, a2, 0);
+    ctx.fillStyle = th.text;
+    ctx.font = '400 ' + fs + 'px Amiri, serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = a2;
+    lay.lines.forEach((ln, i) => {
+      let x = cx + ln.width / 2;
+      const y = firstY + i * lh;
+      for (const word of ln.words){
+        ctx.fillText(word, x, y);
+        x -= ctx.measureText(word).width + gap;
+      }
+    });
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = a2 * 0.9;
@@ -3660,10 +3688,23 @@ function initUI(){
   ensureMix().then(() => { setAudioLoading(false); refreshPreview(); });
 }
 
+async function ensureFonts(){
+  if (!document.fonts) return;
+  const probe = 'قُلْ هُوَ ٱللَّهُ أَحَدٌ';
+  try {
+    await Promise.all([
+      document.fonts.load('400 40px Amiri', probe),
+      document.fonts.load('700 40px Amiri', probe),
+      document.fonts.load('700 40px Cairo', 'تهنئة'),
+      document.fonts.load('900 40px Cairo', 'تهنئة')
+    ]);
+    await document.fonts.ready;
+  } catch(e){}
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const start = () => initUI();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
-  else start();
+  ensureFonts().then(start, start);
 });
 </script>
 </body>
