@@ -2483,8 +2483,8 @@ const MUSIC_TRACKS = [
 const MUSIC_BY_ID = Object.fromEntries(MUSIC_TRACKS.map(t => [t.id, t]));
 const musicChoices = occ => MUSIC_TRACKS.filter(t => t.occ.includes(occ)).map(t => t.id);
 const BG_DEFAULT = {
-  newborn:'soft-calm', birthday:'bright-morn', success:'bright-morn', graduation:'oud-warm', wedding:'oud-warm',
-  engagement:'oud-warm', valentine:'oud-warm', mother:'soft-calm', ramadan:'ney-night', fitr:'festive', adha:'festive',
+  newborn:'soft-calm', birthday:'bright-morn', success:'bright-morn', graduation:'oud-warm', wedding:'romantic',
+  engagement:'romantic', valentine:'romantic', mother:'soft-calm', ramadan:'ney-night', fitr:'festive', adha:'festive',
   job:'oud-deep', thanks:'oud-warm', healing:'ney-night', travel:'soft-calm', umrah:'oud-deep'
 };
 function bgTrack(){
