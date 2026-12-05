@@ -2804,17 +2804,20 @@ function drawDecorKind(ctx, t, CW, CH, kind, th){
       ctx.restore();
     } else if (kind === 'lanterns'){
       const x = p.x * CW, len = (0.045 + 0.05 * p.s) * CH;
-      const w = 19 * p.s * u, h = 28 * p.s * u;
+      const w = 34 * p.s * u, h = 50 * p.s * u;
       ctx.save(); ctx.translate(x, 0); ctx.rotate(0.09 * Math.sin(t * 0.9 + p.ph));
       ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(232,199,123,0.65)'; ctx.lineWidth = 1.5 * u;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, len); ctx.stroke();
       ctx.translate(0, len + h * 0.55);
-      ctx.fillStyle = p.k % 2 ? 'rgba(232,199,123,0.5)' : 'rgba(214,120,90,0.45)';
+      ctx.fillStyle = p.k % 2 ? 'rgba(232,199,123,0.55)' : 'rgba(214,120,90,0.5)';
       ctx.beginPath();
-      ctx.moveTo(-w * 0.5, -h * 0.5); ctx.lineTo(w * 0.5, -h * 0.5);
-      ctx.lineTo(w * 0.62, h * 0.5); ctx.lineTo(-w * 0.62, h * 0.5); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 0.32; ctx.fillStyle = 'rgba(255,236,180,0.95)';
-      ctx.beginPath(); ctx.ellipse(0, 0, w * 0.26, h * 0.3, 0, 0, 6.2832); ctx.fill();
+      ctx.moveTo(-w * 0.34, -h * 0.5); ctx.lineTo(w * 0.34, -h * 0.5);
+      ctx.lineTo(w * 0.5, -h * 0.2); ctx.lineTo(w * 0.5, h * 0.38);
+      ctx.lineTo(-w * 0.5, h * 0.38); ctx.lineTo(-w * 0.5, -h * 0.2); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.4; ctx.fillStyle = 'rgba(255,236,180,0.95)';
+      ctx.beginPath(); ctx.ellipse(0, h * 0.02, w * 0.24, h * 0.3, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 0.5; ctx.fillStyle = p.k % 2 ? 'rgba(232,199,123,0.7)' : 'rgba(214,120,90,0.6)';
+      ctx.beginPath(); ctx.moveTo(0, h * 0.38); ctx.lineTo(w * 0.16, h * 0.52); ctx.lineTo(-w * 0.16, h * 0.52); ctx.closePath(); ctx.fill();
       ctx.restore();
     } else if (kind === 'sheep'){
       const ny = 0.035 + p.y * 0.15;
