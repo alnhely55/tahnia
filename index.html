@@ -65,11 +65,12 @@ input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,19
 .stage{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#02060b;
   box-shadow:0 30px 60px -40px #000}
 canvas#preview{display:block;width:100%;height:auto}
-.playbtn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.35));border:0;cursor:pointer;
-  color:#fff;font-family:inherit;font-size:15px;font-weight:700}
-.playbtn span{display:inline-flex;align-items:center;gap:10px;background:rgba(5,14,24,.62);border:1px solid var(--line);
-  padding:12px 20px;border-radius:999px;backdrop-filter:blur(6px)}
+.playbtn{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);cursor:pointer;
+  color:#fff;font-family:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);
+  background:rgba(5,14,24,.72);padding:10px 18px;border-radius:999px;backdrop-filter:blur(8px);
+  box-shadow:0 10px 24px -16px #000}
+.playbtn span{display:inline-flex;align-items:center;gap:9px}
+button.ghost.hidden{display:none}
 .playbtn svg{width:16px;height:16px;fill:var(--gold)}
 body.is-playing .playbtn{display:none}
 
@@ -152,10 +153,7 @@ footer b{color:var(--cream);font-weight:700}
     <button class="primary" id="download" type="button">حمّل الفيديو</button>
     <div class="row2">
       <button class="ghost" id="poster" type="button">حمّل صورة</button>
-      <button class="ghost" id="share" type="button">شارك</button>
-    </div>
-    <div id="after">
-      <button class="ghost" id="share2" type="button" style="display:none"></button>
+      <button class="ghost hidden" id="share" type="button">شارك الفيديو</button>
     </div>
   </div>
 
@@ -2269,7 +2267,7 @@ function makeBackground(CW, CH, th){
 
   // نقش هندسي إسلامي خفيف
   x.save();
-  x.globalAlpha = 0.06;
+  x.globalAlpha = 0.042;
   x.strokeStyle = th.accent;
   x.lineWidth = 1.6;
   const step = CW / 6;
@@ -2333,6 +2331,17 @@ function drawOrnament(ctx, cx, cy, s, alpha, color){
   ctx.restore();
 }
 
+
+function drawFlourish(ctx, cx, y, w, alpha, color){
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx - w / 2, y); ctx.lineTo(cx - 16, y); ctx.moveTo(cx + 16, y); ctx.lineTo(cx + w / 2, y); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx, y - 7); ctx.lineTo(cx + 7, y); ctx.lineTo(cx, y + 7); ctx.lineTo(cx - 7, y); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 function drawText(ctx, lines, cx, y, font, color, lh, alpha, dy){
   if (alpha <= 0) return;
   ctx.save();
@@ -2386,21 +2395,21 @@ function drawScene(ctx, t, W, H, d, th){
   let a1 = seg(t, 0.25, 1.0, 3.6, 4.3);
   if (a1 > 0){
     const dy = (1 - a1) * 40;
-    drawOrnament(ctx, cx, CH * (isSquare ? 0.16 : 0.19), CW / 1080, a1 * 0.85, th.accent);
+    drawOrnament(ctx, cx, CH * (isSquare ? 0.17 : 0.20), CW / 1080, a1 * 0.85, th.accent);
     ctx.save();
     ctx.globalAlpha = a1 * 0.95;
     ctx.font = '700 ' + Math.round(38 * (CW / 1080)) + 'px Cairo, sans-serif';
     ctx.fillStyle = th.accent; ctx.textAlign = 'center';
-    ctx.fillText(d.kicker, cx, CH * (isSquare ? 0.25 : 0.255) + dy);
+    ctx.fillText(d.kicker, cx, CH * (isSquare ? 0.27 : 0.275) + dy);
     ctx.restore();
 
-    ctx.font = '900 ' + Math.round(94 * (CW / 1080)) + 'px Cairo, sans-serif';
+    ctx.font = '900 ' + Math.round(100 * (CW / 1080)) + 'px Cairo, sans-serif';
     const headLines = wrap(ctx, d.head, CW * 0.84);
-    const headY = CH * (isSquare ? 0.38 : 0.36) + dy;
-    const lh = 118 * (CW / 1080);
+    const headY = CH * (isSquare ? 0.40 : 0.385) + dy;
+    const lh = 124 * (CW / 1080);
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24 * (CW / 1080);
-    drawText(ctx, headLines, cx, headY, '900 ' + Math.round(94 * (CW / 1080)) + 'px Cairo, sans-serif', th.text, lh, a1, 0);
+    drawText(ctx, headLines, cx, headY, '900 ' + Math.round(100 * (CW / 1080)) + 'px Cairo, sans-serif', th.text, lh, a1, 0);
     ctx.restore();
     // خط ذهبي تحت العنوان
     ctx.save();
@@ -2408,34 +2417,35 @@ function drawScene(ctx, t, W, H, d, th){
     const ly = headY + headLines.length * lh * 0.62;
     ctx.beginPath(); ctx.moveTo(cx - 110 * (CW / 1080), ly); ctx.lineTo(cx + 110 * (CW / 1080), ly); ctx.stroke();
     ctx.restore();
+    drawFlourish(ctx, cx, CH * (isSquare ? 0.72 : 0.74), CW * 0.34, a1 * 0.30, th.accent);
   }
 
   /* --- 2: الآية --- */
   let a2 = seg(t, 3.9, 4.7, 8.9, 9.5);
   if (a2 > 0){
     const dy = (1 - a2) * 40;
-    const fs = Math.round((isSquare ? 58 : 66) * (CW / 1080));
-    ctx.font = '400 ' + fs + 'px Amiri, serif';
-    const lines = wrap(ctx, d.ayah, CW * 0.82);
-    const lh = fs * 1.72;
-    const totalH = lines.length * lh;
-    const startY = CH * (isSquare ? 0.42 : 0.40) - totalH / 2 + lh / 2 + dy;
-    const shown = [];
-    lines.forEach((ln, i) => {
-      let txt = ln;
-      if (i === 0) txt = '﴿ ' + txt;
-      if (i === lines.length - 1) txt = txt + ' ﴾';
-      shown.push(txt);
-    });
+    const base = (isSquare ? 60 : 76) * (CW / 1080);
+    let fs = Math.round(base), lines = [];
+    for (const f of [1, 0.88, 0.78, 0.7]){
+      fs = Math.round(base * f);
+      ctx.font = '400 ' + fs + 'px Amiri, serif';
+      lines = wrap(ctx, d.ayah, CW * 0.82);
+      if (lines.length <= 3) break;
+    }
+    const lh = fs * 1.9;
+    const centerY = CH * (isSquare ? 0.46 : 0.44) + dy;
+    const blockH = (lines.length - 1) * lh;
+    const firstY = centerY - blockH / 2;
+    const shown = lines.map((ln, i) => (i === 0 ? '﴿ ' + ln : ln) + (i === lines.length - 1 ? ' ﴾' : ''));
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20 * (CW / 1080);
-    drawText(ctx, shown, cx, startY, '400 ' + fs + 'px Amiri, serif', th.text, lh, a2, 0);
+    drawText(ctx, shown, cx, firstY, '400 ' + fs + 'px Amiri, serif', th.text, lh, a2, 0);
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = a2 * 0.9;
     ctx.font = '700 ' + Math.round(34 * (CW / 1080)) + 'px Cairo, sans-serif';
     ctx.fillStyle = th.accent;
-    ctx.fillText(d.ref, cx, startY + totalH * 0.5 + 46 * (CW / 1080));
+    ctx.fillText(d.ref, cx, firstY + blockH + lh * 0.9);
     ctx.restore();
   }
 
@@ -2458,14 +2468,19 @@ function drawScene(ctx, t, W, H, d, th){
   let a4 = seg(t, 12.7, 13.4, 14.6, 15);
   if (a4 > 0){
     const dy = (1 - a4) * 30;
-    const fs = Math.round((isSquare ? 76 : 86) * (CW / 1080));
+    const fs = Math.round((isSquare ? 84 : 104) * (CW / 1080));
     ctx.font = '900 ' + fs + 'px Cairo, sans-serif';
     const nmLines = wrap(ctx, d.name || 'كل سنة وأنت طيب', CW * 0.84);
     const startY = CH * 0.47 - (nmLines.length - 1) * fs * 1.2 / 2 + dy;
     ctx.save();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a4 * 0.55;
+    roundedGlow(ctx, cx, startY, CW * 0.55, th.glow[1]);
+    ctx.restore();
+    ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 22 * (CW / 1080);
     drawText(ctx, nmLines, cx, startY, '900 ' + fs + 'px Cairo, sans-serif', th.text, fs * 1.2, a4, 0);
     ctx.restore();
+    drawFlourish(ctx, cx, startY + nmLines.length * fs * 1.2 * 0.62, CW * 0.30, a4 * 0.35, th.accent);
     if (d.sender){
       ctx.save();
       ctx.globalAlpha = a4 * 0.85;
@@ -2479,9 +2494,10 @@ function drawScene(ctx, t, W, H, d, th){
   /* --- العلامة المائية --- */
   const wm = 0.55 + 0.15 * Math.sin(t * 0.9);
   ctx.save();
-  ctx.globalAlpha = Math.min(0.9, 0.55 + wm * 0.2) * clamp01((t - 0.6) / 0.8);
-  ctx.font = '700 ' + Math.round(33 * (CW / 1080)) + 'px Cairo, sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,0.62)';
+  ctx.globalAlpha = Math.min(0.95, 0.74 + wm * 0.14) * clamp01((t - 0.6) / 0.8);
+  ctx.font = '700 ' + Math.round(34 * (CW / 1080)) + 'px Cairo, sans-serif';
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 10 * (CW / 1080);
+  ctx.fillStyle = 'rgba(255,255,255,0.86)';
   ctx.textAlign = 'left'; ctx.direction = 'rtl';
   const wx = 56 * (CW / 1080), wy = CH - 58 * (CW / 1080);
   ctx.fillText(WATERMARK, wx + 22 * (CW / 1080), wy);
@@ -2638,7 +2654,8 @@ async function exportVideo(){
     document.body.appendChild(a); a.click(); a.remove();
     bar.style.width = '100%';
     label.textContent = 'تم! الفيديو اتحفظ في موبايلك';
-    document.getElementById('after').classList.add('show');
+    document.getElementById('download').textContent = 'حمّل تاني';
+    document.getElementById('share').classList.remove('hidden');
     setTimeout(() => overlay.classList.remove('show'), 1400);
   } catch (err){
     overlay.classList.remove('show');
