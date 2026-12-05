@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تهنئة بالفيديو — آية أو دعاء باسم اللي بتحبه</title>
-<meta name="description" content="اعمل تهنئة بالفيديو في 15 ثانية: اختار المناسبة، اكتب الاسم، ونزّل فيديو فيه آية أو دعاء باسمه — جاهز للواتساب. مجاني بالكامل.">
+<meta name="description" content="اختار المناسبة، اكتب الاسم، ونزّل فيديو قصير فيه آية أو دعاء باسمه، بتلاوة الآية — جاهز للواتساب. مجاني بالكامل.">
 <meta property="og:title" content="تهنئة بالفيديو — آية أو دعاء باسم اللي بتحبه">
-<meta property="og:description" content="اختار المناسبة، اكتب الاسم، ونزّل فيديو 15 ثانية جاهز للواتساب. مجاني بالكامل.">
+<meta property="og:description" content="اختار المناسبة، اكتب الاسم، ونزّل فيديو قصير بتلاوة الآية جاهز للواتساب. مجاني بالكامل.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#050E18">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050E18'/%3E%3Cpath d='M32 12l5 15 15 5-15 5-5 15-5-15-15-5 15-5z' fill='%23E8C77B'/%3E%3C/svg%3E">
@@ -62,6 +62,7 @@ input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,19
 .field:last-child{margin-bottom:0}
 .field .hint{font-size:11.5px;color:var(--muted);margin:6px 2px 0}
 
+.meta{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 0 0}
 .stage{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#02060b;
   box-shadow:0 30px 60px -40px #000}
 canvas#preview{display:block;width:100%;height:auto}
@@ -115,7 +116,7 @@ footer b{color:var(--cream);font-weight:700}
   </header>
 
   <h1>اعمل تهنئة بالفيديو باسم اللي بتحبه</h1>
-  <p class="sub">اختار المناسبة، اكتب الاسم، ونزّل فيديو ١٥ ثانية فيه آية أو دعاء باسمه — جاهز تبعته على واتساب.</p>
+  <p class="sub">اختار المناسبة، اكتب الاسم، ونزّل فيديو قصير فيه آية أو دعاء باسمه، بتلاوة الآية — جاهز تبعته على واتساب.</p>
 
   <div class="card">
     <p class="label">١. المناسبة</p>
@@ -136,9 +137,13 @@ footer b{color:var(--cream);font-weight:700}
   <div class="card">
     <p class="label">٣. الشكل</p>
     <div class="chips" id="themes" style="margin-bottom:10px"></div>
-    <div class="chips">
+    <div class="chips" style="margin-bottom:10px">
       <button class="chip" data-format="story" type="button">ستوري ٩:١٦</button>
       <button class="chip" data-format="square" type="button">مربع ١:١</button>
+    </div>
+    <div class="chips">
+      <button class="chip" data-sound="on" type="button">بتلاوة الآية</button>
+      <button class="chip" data-sound="off" type="button">بدون صوت</button>
     </div>
   </div>
 
@@ -148,6 +153,8 @@ footer b{color:var(--cream);font-weight:700}
       <span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> معاينة الفيديو</span>
     </button>
   </div>
+
+  <p class="meta" id="meta"></p>
 
   <div class="cta">
     <button class="primary" id="download" type="button">حمّل الفيديو</button>
@@ -165,7 +172,8 @@ footer b{color:var(--cream);font-weight:700}
 
   <footer>
     الفيديو بيتعمل على موبايلك — مفيش حاجة بتترفع لأي سيرفر.<br>
-    <b>تصميم وتطوير: أحمد النحيلي</b>
+    <b>تصميم وتطوير: أحمد النحيلي</b><br>
+    التلاوة: ماهر المعيقلي — everyayah.com
   </footer>
 </div>
 
@@ -185,16 +193,16 @@ footer b{color:var(--cream);font-weight:700}
   "ayah_end": 100
  },
  "success": {
-  "text": "وَقُل رَّبِّ زِدْنِى عِلْمًۭا",
+  "text": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا",
+  "surah": "سُورَةُ الشَّرۡحِ",
+  "ayah": 5,
+  "ayah_end": 6
+ },
+ "graduation": {
+  "text": "فَتَعَٰلَى ٱللَّهُ ٱلْمَلِكُ ٱلْحَقُّ ۗ وَلَا تَعْجَلْ بِٱلْقُرْءَانِ مِن قَبْلِ أَن يُقْضَىٰٓ إِلَيْكَ وَحْيُهُۥ ۖ وَقُل رَّبِّ زِدْنِى عِلْمًۭا",
   "surah": "سُورَةُ طه",
   "ayah": 114,
   "ayah_end": 114
- },
- "graduation": {
-  "text": "يَرْفَعِ ٱللَّهُ ٱلَّذِينَ ءَامَنُوا۟ مِنكُمْ وَٱلَّذِينَ أُوتُوا۟ ٱلْعِلْمَ دَرَجَٰتٍۢ",
-  "surah": "سُورَةُ المُجَادلَةِ",
-  "ayah": 11,
-  "ayah_end": 11
  },
  "wedding": {
   "text": "وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًۭا لِّتَسْكُنُوٓا۟ إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةًۭ وَرَحْمَةً ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَتَفَكَّرُونَ",
@@ -221,28 +229,28 @@ footer b{color:var(--cream);font-weight:700}
   "ayah_end": 58
  },
  "travel": {
-  "text": "لِتَسْتَوُۥا۟ عَلَىٰ ظُهُورِهِۦ ثُمَّ تَذْكُرُوا۟ نِعْمَةَ رَبِّكُمْ إِذَا ٱسْتَوَيْتُمْ عَلَيْهِ وَتَقُولُوا۟ سُبْحَٰنَ ٱلَّذِى سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُۥ مُقْرِنِينَ وَإِنَّآ إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ",
+  "text": "لِتَسْتَوُۥا۟ عَلَىٰ ظُهُورِهِۦ ثُمَّ تَذْكُرُوا۟ نِعْمَةَ رَبِّكُمْ إِذَا ٱسْتَوَيْتُمْ عَلَيْهِ وَتَقُولُوا۟ سُبْحَٰنَ ٱلَّذِى سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُۥ مُقْرِنِينَ",
   "surah": "سُورَةُ الزُّخۡرُفِ",
   "ayah": 13,
-  "ayah_end": 14
+  "ayah_end": 13
  },
  "job": {
-  "text": "وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ",
-  "surah": "سُورَةُ الطَّلَاقِ",
-  "ayah": 3,
-  "ayah_end": 3
- },
- "umrah": {
-  "text": "وَأَتِمُّوا۟ ٱلْحَجَّ وَٱلْعُمْرَةَ لِلَّهِ",
-  "surah": "سُورَةُ البَقَرَةِ",
-  "ayah": 196,
-  "ayah_end": 196
- },
- "thanks": {
-  "text": "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ",
+  "text": "وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِى لَشَدِيدٌۭ",
   "surah": "سُورَةُ إِبۡرَاهِيمَ",
   "ayah": 7,
   "ayah_end": 7
+ },
+ "umrah": {
+  "text": "وَأَذِّن فِى ٱلنَّاسِ بِٱلْحَجِّ يَأْتُوكَ رِجَالًۭا وَعَلَىٰ كُلِّ ضَامِرٍۢ يَأْتِينَ مِن كُلِّ فَجٍّ عَمِيقٍۢ",
+  "surah": "سُورَةُ الحَجِّ",
+  "ayah": 27,
+  "ayah_end": 27
+ },
+ "thanks": {
+  "text": "فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ",
+  "surah": "سُورَةُ البَقَرَةِ",
+  "ayah": 152,
+  "ayah_end": 152
  }
 };</script>
 <script>"use strict";
@@ -2179,6 +2187,14 @@ const OCCASIONS = [
    dua:'جزاك الله خيرًا يا {name}، وبارك فيك وفي أهلك'}
 ];
 
+/* تلاوة ماهر المعيقلي — ملف لكل آية من everyayah.com */
+const RECITER = 'Maher_AlMuaiqly_64kbps';
+const AUDIO_FILES = {
+  newborn:['037100'], success:['094005','094006'], graduation:['020114'],
+  wedding:['030021'], healing:['026080'], ramadan:['002183'], eid:['010058'],
+  travel:['043013'], job:['014007'], umrah:['022027'], thanks:['002152']
+};
+
 const THEMES = [
   {id:'night',  name:'ليلي',
    bg:['#050E18','#0B2436'], glow:['rgba(74,144,226,0.22)','rgba(232,199,123,0.20)'],
@@ -2192,44 +2208,91 @@ const THEMES = [
 ];
 
 const WATERMARK = 'أحمد النحيلي';
-const FPS = 25, DUR = 15;
+const FPS = 25;
 
 /* ============ حالة ============ */
-const state = {
-  occ: 'newborn',
-  name: '',
-  sender: '',
-  theme: 'night',
-  format: 'story'
-};
+const state = {occ:'newborn', name:'', sender:'', theme:'night', format:'story', muted:false};
 try {
   const saved = JSON.parse(localStorage.getItem('tahnia_prefs') || '{}');
-  Object.assign(state, {occ: saved.occ || state.occ, theme: saved.theme || state.theme, format: saved.format || state.format});
+  Object.assign(state, {occ: saved.occ || state.occ, theme: saved.theme || state.theme,
+    format: saved.format || state.format, muted: !!saved.muted});
 } catch(e) {}
-const savePrefs = () => { try { localStorage.setItem('tahnia_prefs', JSON.stringify({occ:state.occ, theme:state.theme, format:state.format})); } catch(e) {} };
+const savePrefs = () => { try { localStorage.setItem('tahnia_prefs', JSON.stringify({occ:state.occ, theme:state.theme, format:state.format, muted:state.muted})); } catch(e) {} };
 
 const occById = id => OCCASIONS.find(o => o.id === id) || OCCASIONS[0];
 const themeById = id => THEMES.find(t => t.id === id) || THEMES[0];
+const dims = format => format === 'square' ? [1080,1080] : [1080,1920];
 
-function dims(format){ return format === 'square' ? [1080,1080] : [1080,1920]; }
+/* ============ الصوت ============ */
+let actx = null;
+const audioCache = new Map();
+function getAudioCtx(){
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  return actx;
+}
+
+async function loadAudio(occId){
+  if (audioCache.has(occId)) return audioCache.get(occId);
+  const files = AUDIO_FILES[occId] || [];
+  if (!files.length){ audioCache.set(occId, null); return null; }
+  try {
+    const ctx = getAudioCtx();
+    const bufs = [];
+    for (const f of files){
+      const res = await fetch('https://everyayah.com/data/' + RECITER + '/' + f + '.mp3', {mode:'cors'});
+      if (!res.ok) throw new Error('audio ' + res.status);
+      bufs.push(await ctx.decodeAudioData(await res.arrayBuffer()));
+    }
+    let total = 0; bufs.forEach(b => total += b.length);
+    const sr = bufs[0].sampleRate;
+    const pcm = new Float32Array(total);
+    let off = 0;
+    for (const b of bufs){
+      const c0 = b.getChannelData(0);
+      if (b.numberOfChannels > 1){
+        const c1 = b.getChannelData(1);
+        for (let i = 0; i < b.length; i++) pcm[off + i] = (c0[i] + c1[i]) / 2;
+      } else pcm.set(c0, off);
+      off += b.length;
+    }
+    const out = {pcm, sampleRate: sr, duration: total / sr};
+    audioCache.set(occId, out);
+    return out;
+  } catch (e){
+    console.warn('audio unavailable', e);
+    audioCache.set(occId, null);
+    return null;
+  }
+}
+
+/* ============ التوقيت ============ */
+const AUDIO_START = 3.9;
+function makeTimeline(audio){
+  const D = audio ? audio.duration : 5;
+  const ayOut0 = AUDIO_START + D + 0.35, ayOut1 = ayOut0 + 0.55;
+  const duIn0 = ayOut1, duIn1 = duIn0 + 0.7, duOut0 = duIn1 + 2.5, duOut1 = duOut0 + 0.6;
+  const clIn0 = duOut1, clIn1 = clIn0 + 0.7, clOut0 = clIn1 + 1.8, clOut1 = clOut0 + 0.45;
+  return {
+    audioStart: AUDIO_START, dur: D,
+    t1:[0.25, 1.0, 3.1, 3.7],
+    t2:[3.3, 4.0, ayOut0, ayOut1],
+    t3:[duIn0, duIn1, duOut0, duOut1],
+    t4:[clIn0, clIn1, clOut0, clOut1],
+    total: clOut1
+  };
+}
+let TL = makeTimeline(null);
 
 /* ============ نصوص الفيديو ============ */
 function buildData(){
   const o = occById(state.occ);
   const nm = (state.name || '').trim();
-  const snd = (state.sender || '').trim();
   const q = QURAN[o.id] || {};
   const fill = s => s.replace(/\{name\}/g, nm || 'صاحبي');
-  const ref = q.surah ? (q.surah.replace(/^سُورَةُ\s*/, 'سورة ') + ' · ' + arNum(q.ayah) + (q.ayah_end && q.ayah_end !== q.ayah ? '–' + arNum(q.ayah_end) : '')) : '';
-  return {
-    kicker: o.kicker,
-    head: fill(o.head),
-    ayah: q.text || '',
-    ref,
-    dua: fill(o.dua),
-    name: nm,
-    sender: snd
-  };
+  const ref = q.surah ? (q.surah.replace(/^سُورَةُ\s*/, 'سورة ') + ' · ' + arNum(q.ayah) +
+    (q.ayah_end && q.ayah_end !== q.ayah ? '–' + arNum(q.ayah_end) : '')) : '';
+  return {kicker:o.kicker, head:fill(o.head), ayah:q.text || '', ref, dua:fill(o.dua),
+          name:nm, sender:(state.sender || '').trim()};
 }
 
 /* ============ رسم ============ */
@@ -2250,10 +2313,8 @@ function wrap(ctx, text, maxW){
 
 function roundedGlow(ctx, x, y, r, color){
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
 function makeBackground(CW, CH, th){
@@ -2261,15 +2322,10 @@ function makeBackground(CW, CH, th){
   c.width = CW; c.height = CH;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, CW * 0.35, CH);
-  g.addColorStop(0, th.bg[0]);
-  g.addColorStop(1, th.bg[1]);
+  g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
   x.fillStyle = g; x.fillRect(0, 0, CW, CH);
-
-  // نقش هندسي إسلامي خفيف
   x.save();
-  x.globalAlpha = 0.042;
-  x.strokeStyle = th.accent;
-  x.lineWidth = 1.6;
+  x.globalAlpha = 0.042; x.strokeStyle = th.accent; x.lineWidth = 1.6;
   const step = CW / 6;
   for (let gy = -step; gy < CH + step; gy += step){
     for (let gx = -step; gx < CW + step; gx += step){
@@ -2285,11 +2341,8 @@ function makeBackground(CW, CH, th){
     }
   }
   x.restore();
-
-  // فينييت
   const v = x.createRadialGradient(CW / 2, CH * 0.45, CH * 0.15, CW / 2, CH * 0.5, CH * 0.78);
-  v.addColorStop(0, 'rgba(0,0,0,0)');
-  v.addColorStop(1, 'rgba(0,0,0,0.55)');
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
   x.fillStyle = v; x.fillRect(0, 0, CW, CH);
   return c;
 }
@@ -2301,12 +2354,9 @@ function backgroundFor(CW, CH, th){
   return bgCache.get(k);
 }
 
-const particles = Array.from({length: 46}, (_, i) => ({
-  x: Math.random(), y: Math.random(),
-  r: 1.1 + Math.random() * 2.6,
-  sp: 0.006 + Math.random() * 0.016,
-  ph: Math.random() * Math.PI * 2,
-  a: 0.25 + Math.random() * 0.55
+const particles = Array.from({length: 46}, () => ({
+  x: Math.random(), y: Math.random(), r: 1.1 + Math.random() * 2.6,
+  sp: 0.006 + Math.random() * 0.016, ph: Math.random() * Math.PI * 2, a: 0.25 + Math.random() * 0.55
 }));
 
 function drawOrnament(ctx, cx, cy, s, alpha, color){
@@ -2331,52 +2381,48 @@ function drawOrnament(ctx, cx, cy, s, alpha, color){
   ctx.restore();
 }
 
-
 function drawFlourish(ctx, cx, y, w, alpha, color){
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(cx - w / 2, y); ctx.lineTo(cx - 16, y); ctx.moveTo(cx + 16, y); ctx.lineTo(cx + w / 2, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - w / 2, y); ctx.lineTo(cx - 16, y);
+  ctx.moveTo(cx + 16, y); ctx.lineTo(cx + w / 2, y); ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(cx, y - 7); ctx.lineTo(cx + 7, y); ctx.lineTo(cx, y + 7); ctx.lineTo(cx - 7, y); ctx.closePath(); ctx.fill();
+  ctx.moveTo(cx, y - 7); ctx.lineTo(cx + 7, y); ctx.lineTo(cx, y + 7); ctx.lineTo(cx - 7, y);
+  ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 
 function drawText(ctx, lines, cx, y, font, color, lh, alpha, dy){
   if (alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.globalAlpha = alpha; ctx.font = font; ctx.fillStyle = color;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   lines.forEach((ln, i) => ctx.fillText(ln, cx, y + i * lh + (dy || 0)));
   ctx.restore();
 }
 
-/* مقطع زمني: دخول ثم ثبات ثم خروج */
-function seg(t, inA, inB, outA, outB){
-  if (t < inA || t > outB) return 0;
-  if (t < inB) return easeOut((t - inA) / (inB - inA));
-  if (t > outA) return 1 - easeOut((t - outA) / (outB - outA));
+function seg(t, a, b, c, d){
+  if (t < a || t > d) return 0;
+  if (t < b) return easeOut((t - a) / (b - a));
+  if (t > c) return 1 - easeOut((t - c) / (d - c));
   return 1;
 }
 
-function drawScene(ctx, t, W, H, d, th){
+function drawScene(ctx, t, W, H, d, th, tl){
   const S = W / 1080;
   const CW = 1080, CH = Math.round(H / S);
   ctx.setTransform(S, 0, 0, S, 0, 0);
-  ctx.direction = 'rtl';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
   ctx.drawImage(backgroundFor(CW, CH, th), 0, 0, CW, CH);
 
-  // هالات متحركة
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   roundedGlow(ctx, CW * (0.28 + 0.06 * Math.sin(t * 0.5)), CH * (0.22 + 0.04 * Math.cos(t * 0.4)), CW * 0.85, th.glow[0]);
   roundedGlow(ctx, CW * (0.75 + 0.05 * Math.cos(t * 0.35)), CH * (0.72 + 0.05 * Math.sin(t * 0.45)), CW * 0.9, th.glow[1]);
   ctx.restore();
 
-  // غبار ذهبي
   ctx.save();
   for (const p of particles){
     const y = ((p.y - t * p.sp) % 1 + 1) % 1;
@@ -2391,8 +2437,8 @@ function drawScene(ctx, t, W, H, d, th){
   const cx = CW / 2;
   const isSquare = CH < 1300;
 
-  /* --- 1: العنوان --- */
-  let a1 = seg(t, 0.25, 1.0, 3.6, 4.3);
+  /* 1: العنوان */
+  const a1 = seg(t, tl.t1[0], tl.t1[1], tl.t1[2], tl.t1[3]);
   if (a1 > 0){
     const dy = (1 - a1) * 40;
     drawOrnament(ctx, cx, CH * (isSquare ? 0.17 : 0.20), CW / 1080, a1 * 0.85, th.accent);
@@ -2402,16 +2448,15 @@ function drawScene(ctx, t, W, H, d, th){
     ctx.fillStyle = th.accent; ctx.textAlign = 'center';
     ctx.fillText(d.kicker, cx, CH * (isSquare ? 0.27 : 0.275) + dy);
     ctx.restore();
-
-    ctx.font = '900 ' + Math.round(100 * (CW / 1080)) + 'px Cairo, sans-serif';
+    const fsHead = Math.round(100 * (CW / 1080));
+    ctx.font = '900 ' + fsHead + 'px Cairo, sans-serif';
     const headLines = wrap(ctx, d.head, CW * 0.84);
     const headY = CH * (isSquare ? 0.40 : 0.385) + dy;
     const lh = 124 * (CW / 1080);
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24 * (CW / 1080);
-    drawText(ctx, headLines, cx, headY, '900 ' + Math.round(100 * (CW / 1080)) + 'px Cairo, sans-serif', th.text, lh, a1, 0);
+    drawText(ctx, headLines, cx, headY, '900 ' + fsHead + 'px Cairo, sans-serif', th.text, lh, a1, 0);
     ctx.restore();
-    // خط ذهبي تحت العنوان
     ctx.save();
     ctx.globalAlpha = a1 * 0.8; ctx.strokeStyle = th.accent; ctx.lineWidth = 3 * (CW / 1080);
     const ly = headY + headLines.length * lh * 0.62;
@@ -2420,8 +2465,8 @@ function drawScene(ctx, t, W, H, d, th){
     drawFlourish(ctx, cx, CH * (isSquare ? 0.72 : 0.74), CW * 0.34, a1 * 0.30, th.accent);
   }
 
-  /* --- 2: الآية --- */
-  let a2 = seg(t, 3.9, 4.7, 8.9, 9.5);
+  /* 2: الآية */
+  const a2 = seg(t, tl.t2[0], tl.t2[1], tl.t2[2], tl.t2[3]);
   if (a2 > 0){
     const dy = (1 - a2) * 40;
     const base = (isSquare ? 60 : 76) * (CW / 1080);
@@ -2449,8 +2494,8 @@ function drawScene(ctx, t, W, H, d, th){
     ctx.restore();
   }
 
-  /* --- 3: الدعاء --- */
-  let a3 = seg(t, 9.1, 9.9, 12.3, 12.9);
+  /* 3: الدعاء */
+  const a3 = seg(t, tl.t3[0], tl.t3[1], tl.t3[2], tl.t3[3]);
   if (a3 > 0){
     const dy = (1 - a3) * 40;
     const fs = Math.round((isSquare ? 48 : 54) * (CW / 1080));
@@ -2464,8 +2509,8 @@ function drawScene(ctx, t, W, H, d, th){
     ctx.restore();
   }
 
-  /* --- 4: الختام --- */
-  let a4 = seg(t, 12.7, 13.4, 14.6, 15);
+  /* 4: الختام */
+  const a4 = seg(t, tl.t4[0], tl.t4[1], tl.t4[2], tl.t4[3]);
   if (a4 > 0){
     const dy = (1 - a4) * 30;
     const fs = Math.round((isSquare ? 84 : 104) * (CW / 1080));
@@ -2491,7 +2536,7 @@ function drawScene(ctx, t, W, H, d, th){
     }
   }
 
-  /* --- العلامة المائية --- */
+  /* العلامة المائية */
   const wm = 0.55 + 0.15 * Math.sin(t * 0.9);
   ctx.save();
   ctx.globalAlpha = Math.min(0.95, 0.74 + wm * 0.14) * clamp01((t - 0.6) / 0.8);
@@ -2511,7 +2556,7 @@ function drawScene(ctx, t, W, H, d, th){
 /* ============ المعاينة ============ */
 const canvas = document.getElementById('preview');
 const pctx = canvas.getContext('2d');
-let playing = false, rafId = null, startTs = 0, previewData = null;
+let playing = false, rafId = null, previewData = null, previewAudio = null, audioNode = null;
 
 function sizePreview(){
   const [w, h] = dims(state.format);
@@ -2523,12 +2568,23 @@ function sizePreview(){
 
 function renderAt(t){
   previewData = previewData || buildData();
-  drawScene(pctx, t, canvas.width, canvas.height, previewData, themeById(state.theme));
+  drawScene(pctx, t, canvas.width, canvas.height, previewData, themeById(state.theme), TL);
 }
 
 function refreshPreview(){
   previewData = buildData();
-  if (!playing) renderAt(2.2);
+  if (!playing) renderAt(2.0);
+  updateMeta();
+}
+
+function updateMeta(){
+  const s = Math.round(TL.total);
+  const el = document.getElementById('meta');
+  if (el) el.textContent = 'مدة الفيديو ' + arNum(s) + ' ثانية' + (state.muted ? ' · بدون صوت' : ' · بتلاوة الآية');
+}
+
+function stopAudio(){
+  if (audioNode){ try { audioNode.stop(); } catch(e){} audioNode = null; }
 }
 
 function play(){
@@ -2536,10 +2592,25 @@ function play(){
   playing = true;
   document.body.classList.add('is-playing');
   previewData = buildData();
-  startTs = performance.now();
+  const t0 = performance.now();
+  if (!state.muted && previewAudio){
+    try {
+      const ctx = getAudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+      const buf = ctx.createBuffer(1, previewAudio.pcm.length, previewAudio.sampleRate);
+      buf.copyToChannel(previewAudio.pcm, 0);
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.connect(ctx.destination);
+      src.start(ctx.currentTime + TL.audioStart);
+      audioNode = src;
+    } catch(e){ console.warn(e); }
+  }
   const loop = (now) => {
-    const t = (now - startTs) / 1000;
-    if (t >= DUR){ renderAt(DUR); playing = false; document.body.classList.remove('is-playing'); return; }
+    const t = (now - t0) / 1000;
+    if (t >= TL.total){
+      renderAt(TL.total); playing = false;
+      document.body.classList.remove('is-playing'); stopAudio(); return;
+    }
     renderAt(t);
     rafId = requestAnimationFrame(loop);
   };
@@ -2547,19 +2618,40 @@ function play(){
 }
 
 /* ============ التصدير ============ */
+
+async function pickAudioCfg(sampleRate){
+  const cands = [
+    {codec:'mp4a.40.2', mux:'aac', sampleRate, numberOfChannels:1, bitrate:96000},
+    {codec:'opus', mux:'opus', sampleRate, numberOfChannels:1, bitrate:64000}
+  ];
+  for (const c of cands){
+    try {
+      const s = await AudioEncoder.isConfigSupported({codec:c.codec, sampleRate:c.sampleRate,
+        numberOfChannels:c.numberOfChannels, bitrate:c.bitrate});
+      if (s.supported) return c;
+    } catch(e){}
+  }
+  return null;
+}
+
 const supportsWebCodecs = () => (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && window.Mp4Muxer);
 
-async function encodeWithWebCodecs(onProgress){
+async function encodeWithWebCodecs(onProgress, audio){
   const [W, H] = dims(state.format);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d', {alpha: false});
   const data = buildData(), th = themeById(state.theme);
+  const total = TL.total;
 
+  const acfg = audio ? await pickAudioCfg(audio.sampleRate) : null;
+  if (!acfg) audio = null;
   const target = new Mp4Muxer.ArrayBufferTarget();
-  const muxer = new Mp4Muxer.Muxer({target, video:{codec:'avc', width:W, height:H}, fastStart:'in-memory'});
+  const muxCfg = {target, video:{codec:'avc', width:W, height:H}, fastStart:'in-memory'};
+  if (audio) muxCfg.audio = {codec:acfg.mux, sampleRate:audio.sampleRate, numberOfChannels:1};
+  const muxer = new Mp4Muxer.Muxer(muxCfg);
 
-  const bitrate = state.format === 'square' ? 3000000 : 3500000;
+  const bitrate = Math.min(3500000, Math.round(11000000 * 8 / total));
   const candidates = [
     {codec:'avc1.4D0028', width:W, height:H, bitrate, framerate:FPS, avc:{format:'avc'}},
     {codec:'avc1.640028', width:W, height:H, bitrate, framerate:FPS, avc:{format:'avc'}},
@@ -2578,15 +2670,42 @@ async function encodeWithWebCodecs(onProgress){
   });
   enc.configure(cfg);
 
-  const N = FPS * DUR;
+  // الصوت أولًا
+  if (audio){
+    const sr = audio.sampleRate;
+    const frames = Math.round(total * sr);
+    const pcm = new Float32Array(frames);
+    const off = Math.round(TL.audioStart * sr);
+    const n = Math.min(audio.pcm.length, frames - off);
+    if (n > 0) pcm.set(audio.pcm.subarray(0, n), off);
+    const aenc = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: e => { failure = e; }
+    });
+    aenc.configure({codec:acfg.codec, sampleRate:sr, numberOfChannels:1, bitrate:acfg.bitrate});
+    const CH = 2048;
+    for (let i = 0; i < frames; i += CH){
+      if (failure) throw failure;
+      const len = Math.min(CH, frames - i);
+      const ad = new AudioData({
+        format:'f32-planar', sampleRate:sr, numberOfFrames:len, numberOfChannels:1,
+        timestamp: Math.round(i * 1e6 / sr), data: pcm.slice(i, i + len)
+      });
+      aenc.encode(ad); ad.close();
+      if (aenc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 0));
+    }
+    await aenc.flush();
+  }
+
+  const N = Math.round(FPS * total);
   for (let i = 0; i < N; i++){
     if (failure) throw failure;
-    drawScene(ctx, i / FPS, W, H, data, th);
+    drawScene(ctx, i / FPS, W, H, data, th, TL);
     const frame = new VideoFrame(c, {timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS)});
     enc.encode(frame, {keyFrame: i % (FPS * 2) === 0});
     frame.close();
     if (enc.encodeQueueSize > 6 || i % 6 === 0){
-      onProgress(i / N);
+      onProgress(0.15 + 0.85 * i / N);
       await new Promise(r => setTimeout(r, 0));
     }
   }
@@ -2596,32 +2715,43 @@ async function encodeWithWebCodecs(onProgress){
   return new Blob([target.buffer], {type:'video/mp4'});
 }
 
-async function encodeWithRecorder(onProgress){
+async function encodeWithRecorder(onProgress, audio){
   const [W, H] = dims(state.format);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d', {alpha:false});
   const data = buildData(), th = themeById(state.theme);
   const stream = c.captureStream(30);
-  const types = ['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
+  let actx2 = null, srcNode = null;
+  if (audio){
+    actx2 = getAudioCtx();
+    const dest = actx2.createMediaStreamDestination();
+    const buf = actx2.createBuffer(1, audio.pcm.length, audio.sampleRate);
+    buf.copyToChannel(audio.pcm, 0);
+    srcNode = actx2.createBufferSource();
+    srcNode.buffer = buf; srcNode.connect(dest);
+    dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+  }
+  const types = ['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
   const type = types.find(tp => window.MediaRecorder && MediaRecorder.isTypeSupported(tp)) || '';
-  const rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:3500000} : undefined);
+  const rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:3200000} : undefined);
   const chunks = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const done = new Promise(res => { rec.onstop = res; });
   rec.start(250);
+  const t0 = performance.now();
+  if (srcNode) srcNode.start(actx2.currentTime + TL.audioStart);
   await new Promise(resolve => {
-    const t0 = performance.now();
     const loop = (now) => {
       const t = (now - t0) / 1000;
-      if (t >= DUR){ drawScene(ctx, DUR, W, H, data, th); onProgress(1); resolve(); return; }
-      drawScene(ctx, t, W, H, data, th);
-      onProgress(t / DUR);
+      if (t >= TL.total){ drawScene(ctx, TL.total, W, H, data, th, TL); onProgress(1); resolve(); return; }
+      drawScene(ctx, t, W, H, data, th, TL);
+      onProgress(t / TL.total);
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
   });
-  await new Promise(r => setTimeout(r, 250));
+  await new Promise(r => setTimeout(r, 300));
   rec.stop();
   await done;
   return new Blob(chunks, {type: rec.mimeType || 'video/webm'});
@@ -2633,24 +2763,25 @@ async function exportVideo(){
   const bar = document.getElementById('bar');
   const label = document.getElementById('progress-label');
   overlay.classList.add('show');
-  bar.style.width = '2%';
-  label.textContent = 'بنجهّز الفيديو…';
+  bar.style.width = '3%';
+  label.textContent = state.muted ? 'بنجهّز الفيديو…' : 'بنجهّز الفيديو والتلاوة…';
   try {
+    const audio = state.muted ? null : await loadAudio(state.occ);
+    TL = makeTimeline(audio);
     let blob;
     if (supportsWebCodecs()){
-      blob = await encodeWithWebCodecs(p => { bar.style.width = (4 + p * 94) + '%'; });
+      blob = await encodeWithWebCodecs(p => { bar.style.width = (4 + p * 94) + '%'; }, audio);
       lastExt = 'mp4';
     } else {
       label.textContent = 'بنصوّر الفيديو على موبايلك… سيب الصفحة مفتوحة';
-      blob = await encodeWithRecorder(p => { bar.style.width = (4 + p * 94) + '%'; });
+      blob = await encodeWithRecorder(p => { bar.style.width = (4 + p * 94) + '%'; }, audio);
       lastExt = (blob.type.includes('mp4') ? 'mp4' : 'webm');
     }
     lastBlob = blob;
     const url = URL.createObjectURL(blob);
     const nm = (state.name || 'تهنئة').trim().replace(/[\\/:*?"<>|]/g, '');
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'تهنئة-' + nm + '.' + lastExt;
+    a.href = url; a.download = 'تهنئة-' + nm + '.' + lastExt;
     document.body.appendChild(a); a.click(); a.remove();
     bar.style.width = '100%';
     label.textContent = 'تم! الفيديو اتحفظ في موبايلك';
@@ -2680,7 +2811,7 @@ function downloadPoster(){
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d', {alpha:false});
-  drawScene(ctx, 13.6, W, H, buildData(), themeById(state.theme));
+  drawScene(ctx, TL.total - 1.2, W, H, buildData(), themeById(state.theme), TL);
   c.toBlob(b => {
     const url = URL.createObjectURL(b);
     const a = document.createElement('a');
@@ -2698,7 +2829,12 @@ function renderChips(){
     b.type = 'button';
     b.className = 'chip' + (o.id === state.occ ? ' on' : '');
     b.textContent = o.label;
-    b.onclick = () => { state.occ = o.id; savePrefs(); renderChips(); refreshPreview(); };
+    b.onclick = () => {
+      state.occ = o.id; savePrefs(); renderChips();
+      previewAudio = null; setAudioLoading(true);
+      loadAudio(o.id).then(a => { previewAudio = a; TL = makeTimeline(a); setAudioLoading(false); refreshPreview(); });
+      refreshPreview();
+    };
     occWrap.appendChild(b);
   });
   const thWrap = document.getElementById('themes');
@@ -2711,38 +2847,51 @@ function renderChips(){
     b.onclick = () => { state.theme = t.id; savePrefs(); renderChips(); refreshPreview(); };
     thWrap.appendChild(b);
   });
-  document.querySelectorAll('[data-format]').forEach(el => {
-    el.classList.toggle('on', el.dataset.format === state.format);
+  document.querySelectorAll('[data-format]').forEach(el => el.classList.toggle('on', el.dataset.format === state.format));
+  document.querySelectorAll('[data-sound]').forEach(el => {
+    const on = (el.dataset.sound === 'on');
+    el.classList.toggle('on', on !== state.muted);
   });
+}
+
+function setAudioLoading(busy){
+  const el = document.getElementById('meta');
+  if (el && busy) el.textContent = 'بنجهّز التلاوة…';
 }
 
 function initUI(){
   renderChips();
   const nameEl = document.getElementById('name');
   const senderEl = document.getElementById('sender');
+  nameEl.value = state.name; senderEl.value = state.sender;
   let deb;
-  nameEl.addEventListener('input', () => {
-    state.name = nameEl.value;
+  const onChange = () => {
+    state.name = nameEl.value; state.sender = senderEl.value;
     clearTimeout(deb); deb = setTimeout(refreshPreview, 120);
-  });
-  senderEl.addEventListener('input', () => {
-    state.sender = senderEl.value;
-    clearTimeout(deb); deb = setTimeout(refreshPreview, 120);
-  });
+  };
+  nameEl.addEventListener('input', onChange);
+  senderEl.addEventListener('input', onChange);
   document.querySelectorAll('[data-format]').forEach(el => {
     el.onclick = () => { state.format = el.dataset.format; savePrefs(); sizePreview(); renderChips(); refreshPreview(); };
   });
-  document.getElementById('play').onclick = () => { play(); };
+  document.querySelectorAll('[data-sound]').forEach(el => {
+    el.onclick = () => { state.muted = (el.dataset.sound === 'off'); savePrefs(); renderChips(); updateMeta(); };
+  });
+  document.getElementById('play').onclick = () => play();
   canvas.addEventListener('click', () => play());
   document.getElementById('download').onclick = exportVideo;
   document.getElementById('share').onclick = shareVideo;
   document.getElementById('poster').onclick = downloadPoster;
   sizePreview();
   refreshPreview();
+  setAudioLoading(true);
+  loadAudio(state.occ).then(a => {
+    previewAudio = a; TL = makeTimeline(a); setAudioLoading(false); refreshPreview();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const start = () => { initUI(); };
+  const start = () => initUI();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
   else start();
 });
