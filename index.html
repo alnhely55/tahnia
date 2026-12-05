@@ -2477,11 +2477,11 @@ const CARD_PHOTOS = {
   job:        {file:'img/job.jpg',       p2:'gold'},
   thanks:     {file:'img/thanks.jpg',    p2:'linen'},
   condolence: {file:'img/condolence.jpg', p2:'linen'},
-  graduation: {file:'img/graduation.jpg', p2:'linen'},
-  success:    {file:'img/success.jpg',    p2:'gold'},
+  graduation: {file:'img/graduation.jpg', p2:'linen', soft:true},
+  success:    {file:'img/success.jpg',    p2:'gold', soft:true},
   morning:    {file:'img/morning.jpg',    p2:'linen'},
   jumaa:      {file:'img/jumaa.jpg',      p2:'gold'},
-  healing:    {file:'img/healing.jpg',    p2:'blossom'},
+  healing:    {file:'img/healing.jpg',    p2:'blossom', soft:true},
   newyear:    {file:'img/newyear.jpg',    p2:'gold'},
   fitr:       {file:'img/fitr.jpg',       p2:'gold'}
 };
@@ -2493,7 +2493,7 @@ Object.keys(CARD_PHOTOS).forEach(occ => {
   DESIGNS.unshift({id: occ + '-photo', kind:'photo', occ, occLabel:o.label,
     palette:{name:'صورة', bg:base.palette.bg, glow:base.palette.glow, accent:base.palette.accent,
              text:base.palette.text, sub:base.palette.sub},
-    cardPalette: CARD_PHOTOS[occ].p2, pattern:base.pattern, patternLabel:'', border:base.border,
+    cardPalette: CARD_PHOTOS[occ].p2, soft:!!CARD_PHOTOS[occ].soft, pattern:base.pattern, patternLabel:'', border:base.border,
     name:o.label + ' · صورة'});
 });
 function preloadCardPhotos(){
@@ -4442,7 +4442,7 @@ function drawCardTo(ctx, W, H, design, textObj, name){
     const o = occById(design.occ);
     const body = ((textObj && textObj.text) || o.dua || '').replace(/\{name\}/g, String(name || '').trim() || 'صاحبي');
     const nm = String(name || '').trim();
-    photoCard2(ctx, W, H, {palette: design.cardPalette || 'rose', word: o.label,
+    photoCard2(ctx, W, H, {palette: design.cardPalette || 'rose', soft: !!design.soft, word: o.label,
       lines: photoCardLines(ctx, W, body, 3), name: nm || 'اسمك هنا'}, cardPhoto[design.occ]);
     return;
   }
@@ -5006,7 +5006,7 @@ const P2 = {
 };
 
 function photoCard2(ctx, W, H, spec, img){
-  const p = P2[spec.palette] || P2.engagement, u = W / 1080;
+  const p = P2[spec.palette] || P2.engagement, u = W / 1080, soft = spec.soft ? 0.18 : 0;
   ctx.save();
   ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
   /* الصورة: تغطية كاملة */
@@ -5015,12 +5015,12 @@ function photoCard2(ctx, W, H, spec, img){
   if (ir > cr){ dh = H; dw = H * ir; } else { dw = W; dh = W / ir; }
   ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
   /* ستارة كريمية تخلي النص مقروء من غير ما تموت الصورة */
-  ctx.globalAlpha = 0.42; ctx.fillStyle = p.scrim; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 0.42 + soft; ctx.fillStyle = p.scrim; ctx.fillRect(0, 0, W, H);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(252,246,234,0.64)'); g.addColorStop(0.30, 'rgba(252,246,234,0.40)');
-  g.addColorStop(0.58, 'rgba(252,246,234,0.72)'); g.addColorStop(1, 'rgba(252,246,234,0.88)');
+  g.addColorStop(0, 'rgba(252,246,234,' + (0.64 + soft).toFixed(2) + ')'); g.addColorStop(0.30, 'rgba(252,246,234,' + (0.40 + soft * 1.4).toFixed(2) + ')');
+  g.addColorStop(0.58, 'rgba(252,246,234,' + (0.72 + soft).toFixed(2) + ')'); g.addColorStop(1, 'rgba(252,246,234,' + Math.min(0.94, 0.88 + soft * 0.3).toFixed(2) + ')');
   ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  blob(ctx, W / 2, H * 0.55, W * 0.70, '#FCF6EA', 0.62);
+  blob(ctx, W / 2, H * 0.55, W * 0.70, '#FCF6EA', 0.62 + soft * 0.8);
   innerShadow(ctx, W, H, 0, 150 * u, 'rgba(80,50,40,0.22)');
   goldFrame(ctx, W, H, {color:p.gold, inset:40 * u, gap:12 * u, w1:2.2 * u, w2:1 * u, alpha:0.7});
 
