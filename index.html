@@ -333,11 +333,17 @@ if ('serviceWorker' in navigator){
   <p class="meta" id="meta"></p>
 
   <div class="cta">
+    <div class="chips" id="quality-chips">
+      <button class="chip" data-q="hd" type="button">1080p — أحسن جودة</button>
+      <button class="chip" data-q="light" type="button">720p — أخف للواتساب</button>
+    </div>
     <button class="primary" id="download" type="button">حمّل الفيديو</button>
     <div class="row2">
       <button class="ghost" id="poster" type="button">حمّل صورة</button>
       <button class="ghost hidden" id="share" type="button">شارك الفيديو</button>
     </div>
+    <button class="ghost" id="status-video" type="button" style="margin-top:10px">نسخة الحالة (٥ ثواني)</button>
+    <p class="hint">نصيحة: لو هتبعت الفيديو على واتساب، ابعته كـ«مستند» عشان يفضل بجودته.</p>
   </div>
 
   <div class="steps">
@@ -2476,11 +2482,11 @@ const FPS = 25;
 
 /* ============ حالة ============ */
 const state = {occ:'newborn', name:'', sender:'', theme:'newborn-night-arabesque-frame', format:'story',
-  textId:null, ownMode:false, ownText:'', music:true, voice:false, rec:null, photo:null, musicId:null, fam:[null,null,null]};
+  textId:null, ownMode:false, ownText:'', music:true, voice:false, rec:null, photo:null, musicId:null, fam:[null,null,null], quality:'hd'};
 let lastFilled = null;
 try {
   const saved = JSON.parse(localStorage.getItem('tahnia_prefs') || '{}');
-  ['occ','theme','format','music','voice','musicId'].forEach(k => { if (typeof saved[k] !== 'undefined') state[k] = saved[k]; });
+  ['occ','theme','format','music','voice','musicId','quality'].forEach(k => { if (typeof saved[k] !== 'undefined') state[k] = saved[k]; });
 } catch(e) {}
 /* ?occ=<id> من صفحات المناسبات: يفتح الموقع والمناسبة مختارة */
 try {
@@ -2488,7 +2494,7 @@ try {
   if (q && OCCASIONS.some(o => o.id === q)){ state.occ = q; state.textId = null; }
 } catch(e) {}
 const savePrefs = () => { try { localStorage.setItem('tahnia_prefs', JSON.stringify({
-  occ:state.occ, theme:state.theme, format:state.format, music:state.music, voice:state.voice, musicId:state.musicId})); } catch(e) {} };
+  occ:state.occ, theme:state.theme, format:state.format, music:state.music, voice:state.voice, musicId:state.musicId, quality:state.quality})); } catch(e) {} };
 
 const occById = id => OCCASIONS.find(o => o.id === id) || OCCASIONS[0];
 const dims = format => format === 'square' ? [1080,1080] : [1080,1920];
@@ -3787,13 +3793,17 @@ async function pickAudioCfg(sampleRate){
 
 const supportsWebCodecs = () => (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && window.Mp4Muxer);
 
-async function encodeWithWebCodecs(onProgress, mix){
-  const [W, H] = dims(state.format);
+async function encodeWithWebCodecs(onProgress, mix, opts){
+  const o = opts || {};
+  const tl = o.tl || TL;
+  const scale = o.scale || 1;
+  const [W0, H0] = dims(state.format);
+  const W = Math.round(W0 * scale), H = Math.round(H0 * scale);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d', {alpha: false});
   const data = buildData(), th = themeOf();
-  const total = TL.total;
+  const total = tl.total;
 
   const acfg = mix ? await pickAudioCfg(mix.sampleRate) : null;
   const target = new Mp4Muxer.ArrayBufferTarget();
@@ -3801,7 +3811,7 @@ async function encodeWithWebCodecs(onProgress, mix){
   if (acfg) muxCfg.audio = {codec:acfg.mux, sampleRate:mix.sampleRate, numberOfChannels:1};
   const muxer = new Mp4Muxer.Muxer(muxCfg);
 
-  const bitrate = Math.min(3500000, Math.round(11000000 * 8 / total));
+  const bitrate = o.bitrate || Math.min(3500000, Math.round(11000000 * 8 / total));
   const candidates = [
     {codec:'avc1.4D0028', width:W, height:H, bitrate, framerate:FPS, avc:{format:'avc'}},
     {codec:'avc1.640028', width:W, height:H, bitrate, framerate:FPS, avc:{format:'avc'}},
@@ -3848,7 +3858,7 @@ async function encodeWithWebCodecs(onProgress, mix){
   const N = Math.round(FPS * total);
   for (let i = 0; i < N; i++){
     if (failure) throw failure;
-    drawScene(ctx, i / FPS, W, H, data, th, TL);
+    drawScene(ctx, i / FPS, W, H, data, th, tl);
     const frame = new VideoFrame(c, {timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS)});
     enc.encode(frame, {keyFrame: i % (FPS * 2) === 0});
     frame.close();
@@ -3905,8 +3915,50 @@ async function encodeWithRecorder(onProgress, mix){
   return new Blob(chunks, {type: rec.mimeType || 'video/webm'});
 }
 
+/* نسخة الحالة: ٥ ثواني، الكارت الأول بس، بدون كلام */
+function statusTL(){
+  return {segs:{title:{a:0, b:0.55, c:4.45, d:5}}, fam:[], total:5, voiceStart:1e9,
+          bgStart:0, dur:0, nameStart:0.5, nameDur:0, hasName:false};
+}
+async function exportStatus(){
+  const overlay = document.getElementById('progress');
+  const bar = document.getElementById('bar');
+  const label = document.getElementById('progress-label');
+  overlay.classList.add('show');
+  bar.style.width = '3%';
+  label.textContent = 'بنجهّز نسخة الحالة…';
+  try {
+    const tl = statusTL();
+    const bgRaw = musicOn() ? await loadBg(bgTrack()) : null;
+    const bg = bgRaw ? {pcm:bgRaw.pcm, sampleRate:bgRaw.sampleRate, gain:bgRaw.gainLoud} : null;
+    const mix = buildMix(tl.total, null, bg, null, []);
+    let blob, ext = 'mp4';
+    if (supportsWebCodecs()){
+      blob = await encodeWithWebCodecs(p => { bar.style.width = (4 + p * 94) + '%'; }, mix, {scale:720 / 1080, tl, bitrate:900000});
+    } else {
+      blob = await encodeWithRecorder(() => {}, mix);
+      ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+    }
+    const nm = (state.name || 'تهنئة').trim().replace(/[\\/:*?"<>|]/g, '');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'حالة-' + nm + '.' + ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    bar.style.width = '100%';
+    label.textContent = 'تم! نسخة الحالة اتحفظت';
+    setTimeout(() => overlay.classList.remove('show'), 1400);
+  } catch (err){
+    overlay.classList.remove('show');
+    alert('حصلت مشكلة في تجهيز نسخة الحالة. جرّب تاني.');
+    console.error(err);
+  }
+}
+
 let lastBlob = null, lastExt = 'mp4';
-async function exportVideo(){
+async function exportVideo(opts){
+
+  const o = opts || {};
+  const light = o.light !== undefined ? o.light : (state.quality === 'light');
   const overlay = document.getElementById('progress');
   const bar = document.getElementById('bar');
   const label = document.getElementById('progress-label');
@@ -3917,7 +3969,9 @@ async function exportVideo(){
     const mix = await ensureMix();
     let blob;
     if (supportsWebCodecs()){
-      blob = await encodeWithWebCodecs(p => { bar.style.width = (4 + p * 94) + '%'; }, mix);
+      const scale = light ? 720 / 1080 : 1;
+      const bitrate = light ? Math.round(Math.min(1500000, 1900000 * 8 / Math.max(4, TL.total))) : 0;
+      blob = await encodeWithWebCodecs(p => { bar.style.width = (4 + p * 94) + '%'; }, mix, {scale, bitrate: bitrate || undefined});
       lastExt = 'mp4';
     } else {
       label.textContent = 'بنصوّر الفيديو على موبايلك… سيب الصفحة مفتوحة';
@@ -4096,6 +4150,7 @@ function renderChips(){
   renderGallery();
 
   document.querySelectorAll('[data-format]').forEach(el => el.classList.toggle('on', el.dataset.format === state.format));
+  document.querySelectorAll('[data-q]').forEach(el => el.classList.toggle('on', el.dataset.q === (state.quality || 'hd')));
   document.querySelectorAll('[data-voice]').forEach(el => el.classList.toggle('on', (el.dataset.voice === 'on') === voiceOn()));
   document.querySelectorAll('[data-music]').forEach(el => el.classList.toggle('on', (el.dataset.music === 'on') === musicOn()));
   const mchips = document.getElementById('music-chips');
@@ -4589,7 +4644,12 @@ function initUI(){
   document.getElementById('rec-clear').onclick = clearVoice;
   document.getElementById('play').onclick = () => play();
   canvas.addEventListener('click', () => play());
-  document.getElementById('download').onclick = exportVideo;
+  document.getElementById('download').onclick = () => exportVideo();
+  const statusBtn = document.getElementById('status-video');
+  if (statusBtn) statusBtn.onclick = exportStatus;
+  document.querySelectorAll('[data-q]').forEach(el => {
+    el.onclick = () => { state.quality = el.dataset.q; savePrefs(); renderChips(); };
+  });
   document.getElementById('share').onclick = shareVideo;
   document.getElementById('poster').onclick = downloadPoster;
   sizePreview();
